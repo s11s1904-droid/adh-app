@@ -476,8 +476,13 @@ box(site,-14,22,ROAD,ROAD+0.004,-4.6,-4.48, whiteM); box(site,-8.5,-8.38,ROAD,RO
 const baseM = M(0xd2ccbe,{roughness:1});
 slab(site, [[-E,-0.645],[8.8,-0.645],[8.8,6.6],[-E,6.6]], -0.42, 0, baseM);
 slab(site, [[-0.5,-0.645],[-E,-0.645],[-E,6.6],[-3.37,6.6],[-3.37,2.16]], -0.42, ROAD+0.005, M(0xb9aa93,{roughness:1}));
-box(site,-E,8.68,0,0.006,-0.645,-E,M(0xdedbd3,{roughness:1}));            // 北：化粧砂利
-box(site,8+E,8.68,0,0.006,0.04,6.55,M(0xc8b48e,{roughness:1}));           // 東：真砂土
+// 北・東：お庭（土）。北は GL±0 にそろえる
+const soilTex = canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#7a5b3e'; x.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){ const r=Math.random(); x.fillStyle=r<.35?'rgba(58,40,26,.55)':r<.7?'rgba(150,118,84,.45)':r<.85?'rgba(196,176,150,.5)':'rgba(40,30,22,.6)'; const s=Math.random()*3+0.6; x.fillRect(Math.random()*w,Math.random()*h,s,s); }
+  for(let i=0;i<40;i++){ x.fillStyle='rgba(170,160,145,.8)'; x.beginPath(); x.arc(Math.random()*w,Math.random()*h,1.5+Math.random()*2.5,0,7); x.fill(); } });
+const soilM = new THREE.MeshStandardMaterial({map:soilTex, roughness:1});
+{ const n = box(site,-E,8.68,-0.004,0.008,-0.645,-E,soilM); worldUV(n, v=>[v.x/0.8, v.z/0.8]);       // 北：庭（土・GL±0）
+  const e = box(site,8+E,8.68,-0.004,0.008,0.04-E,6.55,soilM); worldUV(e, v=>[v.x/0.8, v.z/0.8]); }  // 東：庭（土）
 box(site,-E,8+E,0,0.006,6+E,6.55,M(0xa8a7a2,{roughness:1}));              // 南：砕石
 // 駐車スペース（土間コンクリート・伸縮目地）
 const parkM = M(0xc6c4be,{roughness:.9});
@@ -1962,9 +1967,9 @@ if(new URLSearchParams(location.search).has('adh')){
     else { add2(new THREE.CylinderGeometry(.17,.12,.26,14), L.pot||0xc77a4a, 0, .13, 0); if(L.n==='多肉植物'){ for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; const lf = add2(new THREE.ConeGeometry(.04,.14,5), L.leaf, Math.cos(a)*.06, .3, Math.sin(a)*.06); lf.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9); } } else add2(sph(Math.max(.15,s*.3)), L.leaf, 0, .26+Math.max(.12,s*.25), 0); }
     if(p.warn) add2(new THREE.SphereGeometry(.08,10,8), new THREE.MeshBasicMaterial({color:0xff7a3c}), 0, s*1.05+.35, 0);
     return G; }
-  const ZCOL = {'花壇':0x8a5a3a,'菜園':0x6b4a2e,'芝生':0x86b860,'植木':0x5f8a4a,'砂利':0xbdb6a8,'ウッドデッキ':0xb08a5e};
+  const ZCOL = {'庭':0x7a5b3e,'花壇':0x8a5a3a,'菜園':0x6b4a2e,'芝生':0x86b860,'植木':0x5f8a4a,'砂利':0xbdb6a8,'ウッドデッキ':0xb08a5e};
   function drawZones(){ zoneG.clear(); for(const z of ZN){ if(!z.pts || z.pts.length<3) continue; const sh = new THREE.Shape(z.pts.map(([x,zz]) => new THREE.Vector2(x, -zz))); const y = Math.max(...z.pts.map(([x,zz]) => groundY(x,zz))) + .012;
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({color:ZCOL[z.type]||0x86b860, roughness:1, transparent:true, opacity:.85, side:THREE.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.y = y; m.receiveShadow = true; zoneG.add(m);
+      if(z.type!=='庭'){ const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({color:ZCOL[z.type]||0x86b860, roughness:1, transparent:true, opacity:.85, side:THREE.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.y = y; m.receiveShadow = true; zoneG.add(m); }
       const pts = z.pts.map(([x,zz]) => new THREE.Vector3(x, y+.01, zz)); pts.push(pts[0].clone()); zoneG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xffffff}))); } }
   function drawPlants(){ plantG.clear(); for(const L of plantLbls){ L.el.remove(); const i = labels.indexOf(L); if(i>=0) labels.splice(i,1); } plantLbls = [];
     for(const z of ZN){ if(!z.pts||z.pts.length<3) continue; const cx = z.pts.reduce((a,p)=>a+p[0],0)/z.pts.length, cz = z.pts.reduce((a,p)=>a+p[1],0)/z.pts.length; label('▱ '+z.name, cx, groundY(cx,cz)+.15, cz, ['ext','1f','2f'], 'zn'); plantLbls.push(labels[labels.length-1]); }
