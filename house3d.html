@@ -1842,11 +1842,12 @@ document.getElementById('cSave').onclick = async () => {
     }, err => setText('cInfo','書き出しに失敗しました: '+(err.message||err)), {binary:true});
   } catch(e){ setText('cInfo','書き出しに失敗しました: '+e.message); }
 };
-document.getElementById('cFile').onchange = e => {
-  const f = e.target.files[0]; if(!f) return;
-  setText('cInfo','読み込み中…');
-  f.arrayBuffer().then(buf => new GLTFLoader().parse(buf, '', gltf => {
-    const m = gltf.scene; m.traverse(o => { if(o.isMesh){ o.castShadow = o.receiveShadow = true; } });
+let carEnv = null;
+function loadCarGLB(buf, name, quiet){
+  new GLTFLoader().parse(buf, '', gltf => {
+    const m = gltf.scene; m.traverse(o => { if(o.isMesh){ o.castShadow = o.receiveShadow = true;
+      try { if(!carEnv){ const pm = new THREE.PMREMGenerator(renderer); carEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
+        o.material.envMap = carEnv; o.material.envMapIntensity = 0.9; o.material.needsUpdate = true; } catch(err){} } });
     const wrap = new THREE.Group(); wrap.add(m);
     const s0 = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
     if(s0.z > s0.x) m.rotation.y = Math.PI/2;                         // 長い方向を車の前後に
@@ -1855,9 +1856,18 @@ document.getElementById('cFile').onchange = e => {
     wrap.position.set(-c.x*k, -bb.min.y*k, -c.z*k);
     if(carModel) car.remove(carModel);
     carModel = new THREE.Group(); carModel.add(wrap); car.add(carModel); carBody.visible = false;
-    setText('cInfo', `「${f.name}」を読み込みました。全長4,785mmになるよう縮尺を合わせています。前後が逆なら「前後を反転」を押してください。`);
-  }, err => setText('cInfo','読み込めませんでした：'+(err.message||err)+'（.glb 形式をお試しください）'))).catch(err => setText('cInfo','読み込めませんでした：'+err.message));
+    const shd = car.children.find(o => o.isMesh && o.material && o.material.transparent); if(shd) shd.visible = true;   // 地面の影は残す
+    if(!quiet) setText('cInfo', `「${name}」を読み込みました。全長4,785mmになるよう縮尺を合わせています。前後が逆なら「前後を反転」を押してください。`);
+  }, err => { if(!quiet) setText('cInfo','読み込めませんでした：'+(err.message||err)+'（.glb 形式をお試しください）'); });
+}
+document.getElementById('cFile').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  setText('cInfo','読み込み中…');
+  f.arrayBuffer().then(buf => loadCarGLB(buf, f.name)).catch(err => setText('cInfo','読み込めませんでした：'+err.message));
 };
+// Shiyoが作った3Dモデル（Tripo）を最初から読み込む。読めないときは、コードで作った車のまま
+{ const get = u => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject());
+  get('/_blob/7fdca6c76fb4fab788f586000b103106').catch(() => get('car/insight.glb')).then(buf => loadCarGLB(buf, 'insight.glb', true)).catch(()=>{}); }
 document.getElementById('cFlip').onclick = () => { if(carModel) carModel.rotation.y += Math.PI; };
 document.getElementById('cOrig').onclick = () => { if(carModel){ car.remove(carModel); carModel = null; } carBody.visible = true; setText('cInfo',''); };
 {
