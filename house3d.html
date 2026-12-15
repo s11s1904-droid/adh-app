@@ -513,7 +513,7 @@ tree(-0.48,ROAD,0.78,2.8);
 // 機能門柱（W150/D75/H1500）・宅配ポスト（W420/D400/H970）・立水栓・給湯器・ガスメーター
 box(site,-0.26,-0.185,ROAD,ROAD+1.5,-0.25,-0.10,M(0x55595d));
 box(site,-0.58,-0.17,ROAD,ROAD+0.97,-0.03,0.39,M(0x6c7175));
-box(site,0.63,0.69,0,0.9,-0.28,-0.22,M(0x8a8f93)); box(site,0.52,0.8,0,0.06,-0.4,-0.1,M(0x9a9892));
+box(site,0.63,0.69,ROAD,ROAD+0.9,-0.28,-0.22,M(0x8a8f93)); box(site,0.52,0.8,ROAD,ROAD+0.06,-0.4,-0.1,M(0x9a9892));   // 立水栓（北の庭を下げたので道路の高さから）
 box(site,7.2,7.83,0.3,1.05,6+E,6.32,whiteM);
 box(site,0.84,0.97,0.55,0.9,6+E,6.2,M(0xd8d8d0));
 // ブロック塀（CB 2段）
@@ -717,7 +717,7 @@ for(const s of [1,-1]){
   const xg = xe+dir*0.09;
   const downs = s>0 ? [[0.24,-E-0.05],[0.24,6+E+0.05]] : [[8+E+0.05,0.1],[8+E+0.05,5.9]];
   for(const [xd,zd] of downs){
-    box(g2,xd-0.03,xd+0.03,0.05,EAVE-0.15,zd-0.03,zd+0.03,trimM);
+    box(g2,xd-0.03,xd+0.03,zd<0?ROAD+0.02:0.05,EAVE-0.15,zd-0.03,zd+0.03,trimM);   // 北側は下げた地面まで伸ばす
     box(roof,Math.min(xg,xd)-0.03,Math.max(xg,xd)+0.03,EAVE-0.2,EAVE-0.14,zd-0.03,zd+0.03,trimM);
   }
 }
@@ -1989,9 +1989,10 @@ if(new URLSearchParams(location.search).has('adh')){
     if(p.warn) add2(new THREE.SphereGeometry(.08,10,8), new THREE.MeshBasicMaterial({color:0xff7a3c}), 0, s*1.05+.35, 0);
     return G; }
   const ZCOL = {'庭':0x7a5b3e,'花壇':0x8a5a3a,'菜園':0x6b4a2e,'芝生':0x86b860,'植木':0x5f8a4a,'砂利':0xbdb6a8,'ウッドデッキ':0xb08a5e};
-  function drawZones(){ zoneG.clear(); for(const z of ZN){ if(!z.pts || z.pts.length<3) continue; const sh = new THREE.Shape(z.pts.map(([x,zz]) => new THREE.Vector2(x, -zz))); const y = Math.max(...z.pts.map(([x,zz]) => groundY(x,zz))) + .012;
+  function drawZones(){ zoneG.clear(); for(const z of ZN){ if(!z.pts || z.pts.length<3) continue; const sh = new THREE.Shape(z.pts.map(([x,zz]) => new THREE.Vector2(x, -zz))); const y = groundY(z.pts.reduce((a,p)=>a+p[0],0)/z.pts.length, z.pts.reduce((a,p)=>a+p[1],0)/z.pts.length) + .012;
       if(z.type!=='庭'){ const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({color:ZCOL[z.type]||0x86b860, roughness:1, transparent:true, opacity:.85, side:THREE.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.y = y; m.receiveShadow = true; zoneG.add(m); }
-      const pts = z.pts.map(([x,zz]) => new THREE.Vector3(x, y+.01, zz)); pts.push(pts[0].clone()); zoneG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xffffff}))); } }
+      const cx0 = z.pts.reduce((a,p)=>a+p[0],0)/z.pts.length, cz0 = z.pts.reduce((a,p)=>a+p[1],0)/z.pts.length;
+      const pts = z.pts.map(([x,zz]) => { const ix = x+(cx0-x)*.04, iz = zz+(cz0-zz)*.04; return new THREE.Vector3(x, groundY(ix,iz)+.02, zz); }); pts.push(pts[0].clone()); zoneG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xffffff}))); } }
   function drawPlants(){ plantG.clear(); for(const L of plantLbls){ L.el.remove(); const i = labels.indexOf(L); if(i>=0) labels.splice(i,1); } plantLbls = [];
     for(const z of ZN){ if(!z.pts||z.pts.length<3) continue; const cx = z.pts.reduce((a,p)=>a+p[0],0)/z.pts.length, cz = z.pts.reduce((a,p)=>a+p[1],0)/z.pts.length; label('▱ '+z.name, cx, groundY(cx,cz)+.15, cz, ['ext','1f','2f'], 'zn'); plantLbls.push(labels[labels.length-1]); }
     for(const p of PL){ if(p.x==null) continue; const y = groundY(p.x, p.z); const G = plantMesh(p); G.position.set(p.x, y+.002, p.z); plantG.add(G);
