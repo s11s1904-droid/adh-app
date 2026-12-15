@@ -2907,7 +2907,7 @@ function rmImg(base,tod,fb,cls){const im=document.createElement("img");if(cls)im
   im.onerror=()=>{i++;if(i<tries.length){im.src=tries[i];if(i>0)im.dataset.fallback=tod}else fb(im)};im.onload=()=>{if(i>0&&tod!=="day")im.classList.add("tint-"+tod)};im.src=tries[0];return im}
 function lfRoom(B){const tod=lfTodPick||lfTod();const top=el("div","rmtop");top.append(el("span","lfnote",`家具をタップすると中身が見られるよ`));
   const tg=el("div","rmtod");Object.entries(TODN).forEach(([k,l])=>{const b=lfBtn(l.split(" ")[0],k===tod?"on":"",()=>{lfTodPick=k===lfTod()?null:k;lfDraw()});b.title=l;tg.append(b)});top.append(tg);B.append(top);
-  const sc=el("div","rmscene tod-"+tod);sc.append(rmImg("rx/kr_room",tod,im=>{im.remove();sc.classList.add("noart")},"rmbg"));
+  const sc=el("div","rmscene tod-"+tod);const bgi=rmImg("rx/kr_room",tod,im=>{im.remove();sc.classList.add("noart")},"rmbg");bgi.addEventListener("load",()=>{if(!bgi.dataset.fallback&&tod!=="day")sc.classList.add("realtod")});sc.append(bgi);
   ROOM.forEach(o=>{const d=el("button","rmobj rm-"+o.k);d.type="button";d.style.cssText=`left:${o.x}%;top:${o.y}%;width:${o.w}%;height:${o.h}%`;if(o.places||["desk","basket"].includes(o.k))d.classList.add("floor");
     const im=o.k==="window"?rmImg("rx/kr_window",tod,x=>{x.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))}):rmImg("rx/kr_"+o.k,"day",x=>{x.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))});
     if(o.k!=="window")im.classList.add("fx");d.append(im);
@@ -2918,7 +2918,10 @@ function lfRoom(B){const tod=lfTodPick||lfTod();const top=el("div","rmtop");top.
   const lg=el("div","rmlegend");ROOM.forEach(o=>{const b=lfBtn(o.emo+" "+o.n,"lfb2 small",()=>o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw()));lg.append(b)});B.append(lg)}
 /* 冷蔵庫：扉が開いてから中身を見せる。開いた絵（kr_fridge_open.webp）がないときは、ゆれる動きだけ */
 function rmFridge(d,o){const im=d.querySelector("img");if(!im){lfRoomSheet(o);return}const op=new Image();op.className="rmopen";
-  op.onload=()=>{d.classList.add("opened");d.style.width=(o.w*700/415)+"%";im.style.visibility="hidden";d.append(op);setTimeout(()=>lfRoomSheet(o,()=>{op.remove();im.style.visibility="";d.style.width=o.w+"%";d.classList.remove("opened")}),380)};
+  op.onload=()=>{const sc=d.parentNode.getBoundingClientRect(),dr=d.getBoundingClientRect(),W=im.naturalWidth,H=im.naturalHeight;const k=Math.min(dr.width/W,dr.height/H),rw=W*k,rh=H*k;
+    const left=dr.left-sc.left+(dr.width-rw)/2,top=dr.top-sc.top+(dr.height-rh);
+    op.style.cssText=`left:${left}px;top:${top}px;width:${rw*op.naturalWidth/W}px;height:${rh*op.naturalHeight/H}px`;im.style.visibility="hidden";d.parentNode.append(op);
+    setTimeout(()=>lfRoomSheet(o,()=>{op.remove();im.style.visibility=""}),420)};
   op.onerror=()=>{d.classList.add("wiggle");setTimeout(()=>{d.classList.remove("wiggle");lfRoomSheet(o)},320)};op.src="rx/kr_fridge_open.webp"}
 function lfRoomSheet(o,onClose){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");ov.append(sh);document.body.append(ov);const rm0=ov.remove.bind(ov);ov.remove=()=>{rm0();if(onClose)onClose()};ov.onclick=e=>{if(e.target===ov)ov.remove()};
   const draw=()=>{sh.innerHTML="";sh.append(el("div","lfdt",o.emo+" "+o.n+"の中"));const L=LF.stock.filter(x=>o.places.includes(lfPlaceGuess(x))).sort((a,b)=>lfWarn(b)-lfWarn(a));
@@ -3489,13 +3492,13 @@ function patOffer(){if(window.__patOn)return;if(busy){toast("いまはお話し�
 .tlit.done{opacity:.5}.tlit.done .tlb b{text-decoration:line-through}.tlit.late .tlt{color:#C0544A}.tlit .lfck{width:26px;height:26px}
 .tlnow{position:relative;height:0;border-top:2px dashed #E5533D;margin:6px 0 6px -14px}.tlnow span{position:absolute;right:0;top:-10px;background:#E5533D;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px}
 .rmtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.rmtop .lfnote{margin:0}.rmtod{display:flex;background:#EFE3D3;border-radius:99px;padding:3px}.rmtod button{border:0;background:none;border-radius:99px;padding:4px 8px;font-size:15px;cursor:pointer}.rmtod button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.rmlight{position:absolute;inset:0;pointer-events:none;transition:background .4s}
+.rmlight{position:absolute;inset:0;pointer-events:none;transition:background .4s}.realtod .rmlight{opacity:.35}
 .tod-morning .rmlight{background:rgba(255,236,214,.12)}.tod-evening .rmlight{background:linear-gradient(160deg,rgba(255,150,70,.22),rgba(160,70,60,.18))}
 .tod-night .rmlight{background:radial-gradient(circle at 70% 55%,rgba(255,190,110,.18),rgba(20,24,60,.5) 70%)}
 .tod-evening .fx{filter:sepia(.25) saturate(1.1) brightness(.93) drop-shadow(0 3px 4px rgba(0,0,0,.18))}.tod-night .fx{filter:brightness(.7) saturate(.85) drop-shadow(0 3px 4px rgba(0,0,0,.25))}
 .rmbg.tint-evening{filter:sepia(.3) saturate(1.15) brightness(.9)}.rmbg.tint-night{filter:brightness(.55) saturate(.8) hue-rotate(-10deg)}.rmbg.tint-morning{filter:brightness(1.04) saturate(.92)}
 .rm-window img.tint-evening{filter:sepia(.35) saturate(1.2) brightness(.9)}.rm-window img.tint-night{filter:brightness(.45) saturate(.7) hue-rotate(-15deg)}
-.rmopen{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:left bottom;animation:rmop .3s ease-out}@keyframes rmop{from{opacity:0}to{opacity:1}}
+.rmopen{position:absolute;z-index:4;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18));animation:rmop .3s ease-out}@keyframes rmop{from{opacity:0}to{opacity:1}}
 .rmobj.opened{z-index:3}.rmobj.wiggle{animation:rmwg .32s}@keyframes rmwg{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 #gardenBtn{position:relative}
 .cdopen{border-color:#B0653E}
