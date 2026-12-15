@@ -2893,9 +2893,9 @@ function lfHome(B){const h=new Date(Date.now()+9*3600e3).getUTCHours(),wd="日�
 const STPLACES=["冷蔵庫","冷凍庫","キッチン棚","日用品の棚","洗面所","その他"];
 function lfPlaceGuess(x){if(x.place)return x.place;const p=x.pid&&LF.prod[x.pid];const c=p&&p.cat;return c==="食費"?"冷蔵庫":c==="日用品"?"日用品の棚":"その他"}
 const ROOM=[
- {k:"board",n:"コルクボード",emo:"📌",x:4,y:6,w:25,h:19,tab:"memo",cnt:()=>LF.memo.filter(m=>m.pin).length},
- {k:"calendar",n:"カレンダー",emo:"📅",x:33,y:7,w:15,h:21,tab:"todo",cnt:()=>lfTimeline().filter(x=>!x.done).length},
- {k:"window",n:"窓（お庭）",emo:"🪟",x:53,y:5,w:43,h:31,tab:"garden",cnt:()=>gdWarnN()},
+ {k:"board",n:"コルクボード",emo:"📌",x:4,y:13,w:25,h:17,tab:"memo",cnt:()=>LF.memo.filter(m=>m.pin).length},
+ {k:"calendar",n:"カレンダー",emo:"📅",x:33,y:11,w:15,h:22,tab:"todo",cnt:()=>lfTimeline().filter(x=>!x.done).length},
+ {k:"window",n:"窓（お庭）",emo:"🪟",x:53,y:10,w:43,h:30,tab:"garden",cnt:()=>gdWarnN()},
  {k:"fridge",n:"冷蔵庫",emo:"🧊",x:3,y:30,w:27,h:50,places:["冷蔵庫","冷凍庫"]},
  {k:"kshelf",n:"キッチン棚",emo:"🥫",x:31,y:42,w:19,h:37,places:["キッチン棚"]},
  {k:"desk",n:"机（お金）",emo:"💻",x:53,y:50,w:43,h:31,tab:"book",cnt:()=>LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length},
@@ -2904,7 +2904,7 @@ const ROOM=[
 function lfRoom(B){B.append(el("p","lfnote rmtip","家具をタップすると中身が見られるよ"));const sc=el("div","rmscene");
   const bg=document.createElement("img");bg.className="rmbg";bg.src="rx/kr_room.webp";bg.onerror=()=>{bg.remove();sc.classList.add("noart")};sc.append(bg);
   ROOM.forEach(o=>{const d=el("button","rmobj rm-"+o.k);d.type="button";d.style.cssText=`left:${o.x}%;top:${o.y}%;width:${o.w}%;height:${o.h}%`;
-    const im=document.createElement("img");im.src="rx/kr_"+o.k+".png";im.alt="";im.onerror=()=>{im.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))};d.append(im);
+    const im=document.createElement("img");im.src="rx/kr_"+o.k+".webp";if(o.places||["desk","basket"].includes(o.k))d.classList.add("floor");im.alt="";im.onerror=()=>{im.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))};d.append(im);
     const items=o.places?LF.stock.filter(x=>o.places.includes(lfPlaceGuess(x))):null;const n=items?items.filter(lfWarn).length:o.cnt();if(n)d.append(el("i","rmbadge",String(n)));
     if(items&&items.length&&!n)d.append(el("i","rmcount",String(items.length)));d.onclick=()=>o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw(),$("lifeBody").scrollTop=0);sc.append(d)});
   B.append(sc);
@@ -3467,7 +3467,7 @@ function patOffer(){if(window.__patOn)return;if(busy){toast("いまはお話し�
 .lfck{transition:transform .15s}.lfck:active{transform:scale(1.25)}
 .rmtip{text-align:center;margin:2px 0 8px}.rmscene{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#F3E3CF;box-shadow:0 2px 8px rgba(90,58,44,.18)}
 .rmscene.noart{background:linear-gradient(#F3E3CF 0 66%,#D9B98F 66% 100%)}.rmbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.rmobj{position:absolute;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s}.rmobj:active{transform:scale(.96)}.rmobj img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+.rmobj{position:absolute;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s}.rmobj:active{transform:scale(.96)}.rmobj.floor img{object-position:center bottom}.rmobj img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
 .rmobj.ph{background:rgba(255,255,255,.75);border:2px dashed #C9B29C;border-radius:12px;color:#5A3A2C}.rme{font-size:28px}.rmobj.ph small{font-size:11px;font-weight:700}
 .rm-window.ph{background:#BFE0F2}.rm-fridge.ph{background:#EEF1F2}.rm-desk.ph{background:#E8D3B6}.rm-board.ph{background:#D9B98F}
 .rmbadge,.rmcount{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:2px 7px;color:#fff;background:#E5533D;box-shadow:0 1px 3px rgba(0,0,0,.3)}.rmcount{background:#6b4a3a}
