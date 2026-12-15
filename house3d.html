@@ -474,15 +474,16 @@ slab(site, [[-14,-9],[22,-9],[22,-0.645],...SITE_NW,[-3.37,20],[-14,20]], -0.42,
 box(site,-14,22,ROAD,ROAD+0.004,-4.6,-4.48, whiteM); box(site,-8.5,-8.38,ROAD,ROAD+0.004,-9,20, whiteM);
 // 敷地：北・東・南は GL、西側（駐車場・アプローチ）は道路と同じ GL−380
 const baseM = M(0xd2ccbe,{roughness:1});
-slab(site, [[-E,-0.645],[8.8,-0.645],[8.8,6.6],[-E,6.6]], -0.42, 0, baseM);
+slab(site, [[-E,-E],[8.8,-E],[8.8,6.6],[-E,6.6]], -0.42, 0, baseM);   // 北の庭の分は下げるので、家の北面までにする
+slab(site, [[-E,-0.645],[8.8,-0.645],[8.8,-E],[-E,-E]], -0.42, ROAD, baseM);
 slab(site, [[-0.5,-0.645],[-E,-0.645],[-E,6.6],[-3.37,6.6],[-3.37,2.16]], -0.42, ROAD+0.005, M(0xb9aa93,{roughness:1}));
 // 北・東：お庭（土）。北は GL±0 にそろえる
 const soilTex = canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#7a5b3e'; x.fillRect(0,0,w,h);
   for(let i=0;i<2600;i++){ const r=Math.random(); x.fillStyle=r<.35?'rgba(58,40,26,.55)':r<.7?'rgba(150,118,84,.45)':r<.85?'rgba(196,176,150,.5)':'rgba(40,30,22,.6)'; const s=Math.random()*3+0.6; x.fillRect(Math.random()*w,Math.random()*h,s,s); }
   for(let i=0;i<40;i++){ x.fillStyle='rgba(170,160,145,.8)'; x.beginPath(); x.arc(Math.random()*w,Math.random()*h,1.5+Math.random()*2.5,0,7); x.fill(); } });
 const soilM = new THREE.MeshStandardMaterial({map:soilTex, roughness:1});
-{ const n = box(site,-E,8.68,-0.004,0.008,-0.645,-E,soilM); worldUV(n, v=>[v.x/0.8, v.z/0.8]);       // 北：庭（土・GL±0）
-  const e = box(site,8+E,8.68,-0.004,0.008,0.04-E,6.55,soilM); worldUV(e, v=>[v.x/0.8, v.z/0.8]); }  // 東：庭（土）
+{ const n = box(site,-E,8.68,ROAD-0.004,ROAD+0.008,-0.645,-E,soilM); worldUV(n, v=>[v.x/0.8, v.z/0.8]);   // 北：庭（土・道路と同じ GL−380）
+  const e = box(site,8+E,8.68,-0.42,0.4,0.06,6.55,soilM); worldUV(e, v=>[v.x/0.8, v.z/0.8]); }            // 東：庭（土・北東の仕切りの天端 GL+400 まで上げる）
 box(site,-E,8+E,0,0.006,6+E,6.55,M(0xa8a7a2,{roughness:1}));              // 南：砕石
 // 駐車スペース（土間コンクリート・伸縮目地）
 const parkM = M(0xc6c4be,{roughness:.9});
