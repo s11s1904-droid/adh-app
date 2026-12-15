@@ -89,5 +89,7 @@ async function seed(){try{const done=localStorage.getItem("adh_seed_v");const r=
   localStorage.setItem("adh_seed_v",String(b.v))}catch(e){}}
 const ready=seed().catch(()=>{});setTimeout(weather,1500);setInterval(weather,3600e3);
 window.claude={use:async(name)=>{await ready;if(name==="db")return DB;if(name==="assets")return ASSETS;if(name==="sample")return sample;throw Object.assign(new Error("unavailable"),{code:"unavailable"})}};
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator)addEventListener("load",()=>{const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||done)return;done=true;try{(window.toast||alert)("新しいバージョンにしたよ。読み込み直すね")}catch(e){}setTimeout(()=>location.reload(),1200)});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{r.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{})});
 })();

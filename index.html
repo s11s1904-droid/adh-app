@@ -445,7 +445,7 @@ ruby{ruby-align:center}ruby rt{font-size:.55em;color:#b07a5a;font-weight:400;let
 <div class="game" id="game">
   <div class="hud">
     <div class="title"><span class="tfull">AI Dev Hub</span><span class="tshort">ADH</span><small id="duoName">Claude × Shiyo</small></div>
-    <div class="btns"><button id="mailBtn" class="mail" title="お知らせ">📬</button><button id="boardBtn" title="プロジェクト">🗂</button><button id="memBtn" title="記憶ノート">📝</button><button id="bondBtn" title="思い出アルバム">💖</button><button id="meetBtn" title="AIチーム会議">🤝</button><button id="studyBtn" title="生成AIパスポート">📚</button><button id="lifeBtn" title="くらし（買い物・家計簿・メモなど）">🧺</button><button id="grpWork" class="grp" title="しごと・勉強">🛠</button><button id="grpUs" class="grp" title="ふたりのこと">💖</button><button id="skinBtn" title="キャラ切り替え・差分の取り込み">🎨</button><button id="logBtn" title="ログ">📜</button></div>
+    <div class="btns"><button id="mailBtn" class="mail" title="お知らせ">📬</button><button id="boardBtn" title="プロジェクト">🗂</button><button id="memBtn" title="記憶ノート">📝</button><button id="bondBtn" title="思い出アルバム">💖</button><button id="meetBtn" title="AIチーム会議">🤝</button><button id="studyBtn" title="生成AIパスポート">📚</button><button id="lifeBtn" title="くらし（買い物・家計簿・メモなど）">🧺</button><button id="gardenBtn" title="お庭の管理">🌿</button><button id="grpWork" class="grp" title="しごと・勉強">🛠</button><button id="grpUs" class="grp" title="ふたりのこと">💖</button><button id="skinBtn" title="キャラ切り替え・差分の取り込み">🎨</button><button id="logBtn" title="ログ">📜</button></div>
   </div>
 
   <div class="scene" id="scene">
@@ -2901,15 +2901,26 @@ const ROOM=[
  {k:"desk",n:"机（お金）",emo:"💻",x:53,y:50,w:43,h:31,tab:"book",cnt:()=>LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length},
  {k:"rack",n:"日用品の棚",emo:"🧻",x:4,y:82,w:24,h:15,places:["日用品の棚","洗面所","その他"]},
  {k:"basket",n:"買い物かご",emo:"🧺",x:31,y:83,w:19,h:14,tab:"shop",cnt:()=>LF.shop.filter(x=>!x.done).length}];
-function lfRoom(B){B.append(el("p","lfnote rmtip","家具をタップすると中身が見られるよ"));const sc=el("div","rmscene");
-  const bg=document.createElement("img");bg.className="rmbg";bg.src="rx/kr_room.webp";bg.onerror=()=>{bg.remove();sc.classList.add("noart")};sc.append(bg);
-  ROOM.forEach(o=>{const d=el("button","rmobj rm-"+o.k);d.type="button";d.style.cssText=`left:${o.x}%;top:${o.y}%;width:${o.w}%;height:${o.h}%`;
-    const im=document.createElement("img");im.src="rx/kr_"+o.k+".webp";if(o.places||["desk","basket"].includes(o.k))d.classList.add("floor");im.alt="";im.onerror=()=>{im.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))};d.append(im);
+function lfTod(){const h=new Date(Date.now()+9*3600e3).getUTCHours();return h>=5&&h<10?"morning":h<16&&h>=10?"day":h>=16&&h<19?"evening":"night"}
+const TODN={morning:"🌅 朝",day:"☀️ 昼",evening:"🌇 夕方",night:"🌙 夜"};let lfTodPick=null;
+function rmImg(base,tod,fb,cls){const im=document.createElement("img");if(cls)im.className=cls;const tries=tod==="day"?[base+".webp"]:[base+"_"+tod+".webp",base+".webp"];let i=0;
+  im.onerror=()=>{i++;if(i<tries.length){im.src=tries[i];if(i>0)im.dataset.fallback=tod}else fb(im)};im.onload=()=>{if(i>0&&tod!=="day")im.classList.add("tint-"+tod)};im.src=tries[0];return im}
+function lfRoom(B){const tod=lfTodPick||lfTod();const top=el("div","rmtop");top.append(el("span","lfnote",`家具をタップすると中身が見られるよ`));
+  const tg=el("div","rmtod");Object.entries(TODN).forEach(([k,l])=>{const b=lfBtn(l.split(" ")[0],k===tod?"on":"",()=>{lfTodPick=k===lfTod()?null:k;lfDraw()});b.title=l;tg.append(b)});top.append(tg);B.append(top);
+  const sc=el("div","rmscene tod-"+tod);sc.append(rmImg("rx/kr_room",tod,im=>{im.remove();sc.classList.add("noart")},"rmbg"));
+  ROOM.forEach(o=>{const d=el("button","rmobj rm-"+o.k);d.type="button";d.style.cssText=`left:${o.x}%;top:${o.y}%;width:${o.w}%;height:${o.h}%`;if(o.places||["desk","basket"].includes(o.k))d.classList.add("floor");
+    const im=o.k==="window"?rmImg("rx/kr_window",tod,x=>{x.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))}):rmImg("rx/kr_"+o.k,"day",x=>{x.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))});
+    if(o.k!=="window")im.classList.add("fx");d.append(im);
     const items=o.places?LF.stock.filter(x=>o.places.includes(lfPlaceGuess(x))):null;const n=items?items.filter(lfWarn).length:o.cnt();if(n)d.append(el("i","rmbadge",String(n)));
-    if(items&&items.length&&!n)d.append(el("i","rmcount",String(items.length)));d.onclick=()=>o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw(),$("lifeBody").scrollTop=0);sc.append(d)});
-  B.append(sc);
+    if(items&&items.length&&!n)d.append(el("i","rmcount",String(items.length)));
+    d.onclick=()=>{if(o.k==="fridge"){rmFridge(d,o);return}o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw(),$("lifeBody").scrollTop=0)};sc.append(d)});
+  sc.append(el("div","rmlight"));B.append(sc);
   const lg=el("div","rmlegend");ROOM.forEach(o=>{const b=lfBtn(o.emo+" "+o.n,"lfb2 small",()=>o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw()));lg.append(b)});B.append(lg)}
-function lfRoomSheet(o){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");ov.append(sh);document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};
+/* 冷蔵庫：扉が開いてから中身を見せる。開いた絵（kr_fridge_open.webp）がないときは、ゆれる動きだけ */
+function rmFridge(d,o){const im=d.querySelector("img");if(!im){lfRoomSheet(o);return}const op=new Image();op.className="rmopen";
+  op.onload=()=>{d.classList.add("opened");d.style.width=(o.w*700/415)+"%";im.style.visibility="hidden";d.append(op);setTimeout(()=>lfRoomSheet(o,()=>{op.remove();im.style.visibility="";d.style.width=o.w+"%";d.classList.remove("opened")}),380)};
+  op.onerror=()=>{d.classList.add("wiggle");setTimeout(()=>{d.classList.remove("wiggle");lfRoomSheet(o)},320)};op.src="rx/kr_fridge_open.webp"}
+function lfRoomSheet(o,onClose){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");ov.append(sh);document.body.append(ov);const rm0=ov.remove.bind(ov);ov.remove=()=>{rm0();if(onClose)onClose()};ov.onclick=e=>{if(e.target===ov)ov.remove()};
   const draw=()=>{sh.innerHTML="";sh.append(el("div","lfdt",o.emo+" "+o.n+"の中"));const L=LF.stock.filter(x=>o.places.includes(lfPlaceGuess(x))).sort((a,b)=>lfWarn(b)-lfWarn(a));
     if(!L.length)sh.append(el("p","lfmini","まだ何も入っていないよ。＋で入れてね"));
     o.places.length>1&&o.places.forEach(pl=>{const sub=L.filter(x=>lfPlaceGuess(x)===pl);if(!sub.length)return;sh.append(el("div","rmpl",pl));sub.forEach(x=>sh.append(rmRow(x)))});
@@ -3177,7 +3188,7 @@ addEventListener("message",e=>{if(!gdFrame||e.source!==gdFrame.contentWindow)ret
   if(d.type==="adh-back-done"&&gdBackCb){const cb=gdBackCb;gdBackCb=null;cb(d.handled)}
   if(d.type==="adh-tap"){const p=gdState().find(q=>q.id===d.id);if(p){const dd=gdDue(p);toast(`${p.emo||GEMO[p.kind]} ${p.name}：💧${dd.w<=0?"今日":"あと"+dd.w+"日"}・🌱${dd.f<=0?"今日":"あと"+dd.f+"日"}`)}}});
 
-$("lifeBtn").onclick=()=>lfOpen("home");
+$("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garden");
 
 /* ---- スマホの「戻る」でアプリを閉じないように：開いている画面を1つずつ閉じる ---- */
 (()=>{let lastBack=0;const guard=()=>{try{if(!(window.history.state&&window.history.state.adh))window.history.pushState({adh:1},"")}catch(e){}};["pointerdown","keydown"].forEach(t=>addEventListener(t,guard,true));
@@ -3201,7 +3212,7 @@ $("lifeBtn").onclick=()=>lfOpen("home");
 /* ---- 右上のボタンをジャンルごとにまとめる ---- */
 const GRPS={grpWork:{t:"🛠 しごと・勉強",items:[["boardBtn","🗂","プロジェクト","開発の進み具合"],["meetBtn","🤝","AIチーム会議","みんなで相談"],["studyBtn","📚","生成AIパスポート","勉強・暗記カード"]]},
  grpUs:{t:"💖 ふたりのこと",items:[["memBtn","📝","記憶ノート","覚えていること"],["bondBtn","💖","思い出アルバム","ふたりの思い出"],["logBtn","📜","ログ","これまでの会話"],["skinBtn","🎨","キャラ切り替え","紬・燈と差分"]]}};
-(()=>{const bar=$("lifeBtn").parentNode;const order=["mailBtn","grpWork","lifeBtn","grpUs"];
+(()=>{const bar=$("lifeBtn").parentNode;const order=["mailBtn","grpWork","lifeBtn","gardenBtn","grpUs"];
   Object.values(GRPS).forEach(g=>g.items.forEach(([id])=>{const b=$(id);if(b)b.classList.add("ingrp")}));order.forEach(id=>{const b=$(id);if(b)bar.append(b)});
   let open=null;const close=()=>{if(open){open.remove();open=null;document.querySelectorAll(".grp.on").forEach(b=>b.classList.remove("on"))}};
   Object.entries(GRPS).forEach(([gid,g])=>{const gb=$(gid);gb.onclick=e=>{e.stopPropagation();const was=open&&open.dataset.g===gid;close();if(was)return;
@@ -3477,6 +3488,16 @@ function patOffer(){if(window.__patOn)return;if(busy){toast("いまはお話し�
 .tlt{font-size:12px;font-weight:700;color:#8a6a58;width:52px;flex:none}.tlb{flex:1;min-width:0;display:flex;flex-direction:column;background:#FBF5EC;border-radius:10px;padding:6px 9px;cursor:pointer}.tlb b{font-size:13.5px;font-weight:700}.tlb small{font-size:11.5px;color:#8a6a58}
 .tlit.done{opacity:.5}.tlit.done .tlb b{text-decoration:line-through}.tlit.late .tlt{color:#C0544A}.tlit .lfck{width:26px;height:26px}
 .tlnow{position:relative;height:0;border-top:2px dashed #E5533D;margin:6px 0 6px -14px}.tlnow span{position:absolute;right:0;top:-10px;background:#E5533D;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px}
+.rmtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.rmtop .lfnote{margin:0}.rmtod{display:flex;background:#EFE3D3;border-radius:99px;padding:3px}.rmtod button{border:0;background:none;border-radius:99px;padding:4px 8px;font-size:15px;cursor:pointer}.rmtod button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.rmlight{position:absolute;inset:0;pointer-events:none;transition:background .4s}
+.tod-morning .rmlight{background:rgba(255,236,214,.12)}.tod-evening .rmlight{background:linear-gradient(160deg,rgba(255,150,70,.22),rgba(160,70,60,.18))}
+.tod-night .rmlight{background:radial-gradient(circle at 70% 55%,rgba(255,190,110,.18),rgba(20,24,60,.5) 70%)}
+.tod-evening .fx{filter:sepia(.25) saturate(1.1) brightness(.93) drop-shadow(0 3px 4px rgba(0,0,0,.18))}.tod-night .fx{filter:brightness(.7) saturate(.85) drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.rmbg.tint-evening{filter:sepia(.3) saturate(1.15) brightness(.9)}.rmbg.tint-night{filter:brightness(.55) saturate(.8) hue-rotate(-10deg)}.rmbg.tint-morning{filter:brightness(1.04) saturate(.92)}
+.rm-window img.tint-evening{filter:sepia(.35) saturate(1.2) brightness(.9)}.rm-window img.tint-night{filter:brightness(.45) saturate(.7) hue-rotate(-15deg)}
+.rmopen{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:left bottom;animation:rmop .3s ease-out}@keyframes rmop{from{opacity:0}to{opacity:1}}
+.rmobj.opened{z-index:3}.rmobj.wiggle{animation:rmwg .32s}@keyframes rmwg{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+#gardenBtn{position:relative}
 .cdopen{border-color:#B0653E}
 .cdtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.cdtop div{background:#fffdf6;border-radius:12px;padding:8px;text-align:center;color:var(--ink);font-size:12px}.cdtop b{display:block;font-size:22px}
 .cdrev{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fffdf6;color:var(--ink)}
