@@ -3051,6 +3051,10 @@ const GTIP={"木":"根づいたあとは雨まかせでOK。夏の日照りが�
  "多肉":"春と秋が育つ季節。土がしっかり乾いてから水やり。夏と冬は水を控えて、雨の当たらない明るい場所に。",
  "鉢植え":"鉢は乾きやすいので、表面が乾いたら鉢底から流れるまでたっぷり。受け皿の水は捨ててね。1〜2年に1回植え替え。",
  "芝":"春〜秋は伸びたら刈る（高さ3cmくらい）。真夏は朝の水やり。春と秋に肥料、こまめな雑草取りがきれいに保つコツ。"};
+const GSPEC=[["olive","オリーブ","木"],["tonerico","シマトネリコ","木"],["momiji","モミジ","木"],["sakura","サクラ","木"],["yamaboushi","ヤマボウシ","木"],["conifer","コニファー","木"],["hedge","生け垣","低木"],["tsutsuji","ツツジ","低木"],["ajisai","アジサイ","低木"],["rose","バラ","低木"],["lavender","ラベンダー","ハーブ"],["rosemary","ローズマリー","ハーブ"],["basil","バジル","ハーブ"],["tomato","ミニトマト","野菜"],["eggplant","ナス","野菜"],["cucumber","キュウリ","野菜"],["strawberry","イチゴ","野菜"],["tulip","チューリップ","草花"],["sunflower","ひまわり","草花"],["pansy","パンジー","草花"],["lawn","芝生","芝"],["succulent","多肉植物","多肉"],["pot","鉢植え","鉢植え"]];
+const GALIAS={tomato:"トマト",momiji:"もみじ|カエデ|紅葉",sakura:"さくら|桜",tsutsuji:"つつじ|サツキ",ajisai:"あじさい|紫陽花",rose:"ばら|薔薇",sunflower:"ヒマワリ|向日葵",strawberry:"いちご|苺",eggplant:"なす|茄子",cucumber:"きゅうり|胡瓜",lawn:"芝",conifer:"ゴールドクレスト|ヒノキ",hedge:"生垣|カナメ|ツゲ",olive:"オリーブ"};
+function gdGuess(name,kind){const n=String(name||"");const hit=GSPEC.find(([id,nm])=>n.includes(nm)||(GALIAS[id]&&new RegExp(GALIAS[id]).test(n)));return hit?hit[0]:""}
+function gdZones(){return LF.zones||(LF.zones=[])}
 function gdState(){return LF.garden||(LF.garden=[])}
 function gdNext(p,key,every){if(!every)return null;const last=p[key]||p.reg||p.planted||lfToday();return lfDays(last)+(+every)}
 function gdDue(p){const w=gdNext(p,"lw",p.water),f=gdNext(p,"lf",p.fert);return {w,f,warn:(w!=null&&w<=0)||(f!=null&&f<=0)}}
@@ -3064,19 +3068,23 @@ function lfGarden(B){const G=gdState();
   if(!G.length)lfEmpty(B,"植えている植物を登録すると、水やりや肥料の日を教えるよ。3Dの家の模型で、どこに植えたかも置けるよ");
   G.slice().sort((a,b)=>gdDue(b).warn-gdDue(a).warn||a.name.localeCompare(b.name,"ja")).forEach(p=>{const d=gdDue(p);const c=el("div","lfst gdcard"+(d.warn?" warn":""));const top=el("div","lfstt");
     const th=el("div","lfth",p.emo||GEMO[p.kind]||"🌱");if(p.img)lfImg("g_"+p.id).then(u=>{if(u){th.textContent="";const im=document.createElement("img");im.src=u;th.append(im)}});
-    const nm=el("div","lfnm");nm.append(el("b",null,p.name));nm.append(el("small",null,`${p.kind}${p.place?"・"+p.place:""}${p.x!=null?"・📍3Dに配置済み":""}`));top.append(th,nm,lfBtn("✏️","lfx",()=>gdEdit(p)));c.append(top);
+    const nm=el("div","lfnm");nm.append(el("b",null,p.name));const zn=p.x!=null&&gdZones().find(z=>gdIn(z,p.x,p.z));nm.append(el("small",null,`${p.kind}${p.place?"・"+p.place:""}${zn?"・"+zn.name:p.x!=null?"・📍3Dに配置済み":""}`));top.append(th,nm,lfBtn("✏️","lfx",()=>gdEdit(p)));c.append(top);
     const s=el("div","gdsch");const lab=(n,t)=>n==null?"":n<0?`${t}：${-n}日おくれ`:n===0?`${t}：今日`:`${t}：あと${n}日`;
     if(p.water){const w=el("div",d.w<=0?"due":"");w.append(el("span",null,"💧 "+lab(d.w,"水やり")),lfBtn("した","lfb2 small",e=>{p.lw=lfToday();lfSave();lfCheer(e.target,"💧");toast("💧 "+p.name+"に水やりしたよ");setTimeout(lfDraw,350)}));s.append(w)}
     if(p.fert){const f=el("div",d.f<=0?"due":"");f.append(el("span",null,"🌱 "+lab(d.f,"肥料")),lfBtn("した","lfb2 small",()=>{p.lf=lfToday();lfSave();toast("🌱 "+p.name+"に肥料をあげたよ");lfDraw()}));s.append(f)}
     c.append(s);
     const more=el("div","gdmore");more.append(lfBtn("📖 育て方","lfb2 small",()=>gdCare(p)),lfBtn(p.x!=null?"📍 3Dで見る":"📍 3Dに置く","lfb2 small",()=>p.x!=null?gd3D(p.id):gd3D(null,p.id)));c.append(more);B.append(c)});
-  if(G.length)B.append(lfBtn("📅 水やり・肥料の日をカレンダーに入れる","lfb2 wide",lfICS))}
+  if(G.length)B.append(lfBtn("📅 水やり・肥料の日をカレンダーに入れる","lfb2 wide",lfICS));
+  const Z=gdZones();lfHead(B,"▱ 庭エリア",Z.length?`${Z.length}つ`:"");if(!Z.length)lfEmpty(B,"3Dのお庭で「▱ 庭エリア」を押して、花壇や芝生の角をタップすると登録できるよ");
+  Z.forEach(z=>{const r=el("div","lfit");const nm=el("div","lfnm");nm.append(el("b",null,z.name));const inZ=G.filter(p=>p.x!=null&&gdIn(z,p.x,p.z)).map(p=>p.name);nm.append(el("small",null,z.type+(inZ.length?"・"+inZ.join("、"):"・まだ何も植えてないよ")));
+    r.append(el("span","lfth",{"花壇":"🌷","菜園":"🥕","芝生":"🟩","植木":"🌳","砂利":"🪨","ウッドデッキ":"🪵"}[z.type]||"▱"),nm,lfBtn("✏️","lfx",async()=>{const o=await lfForm("庭エリア",[{k:"name",l:"名前",v:z.name},{k:"type",l:"種類",t:"sel",o:["花壇","菜園","芝生","植木","砂利","ウッドデッキ"],v:z.type},{k:"del",l:"消すときは「けす」と入力",v:""}]);if(!o)return;if(o.del.trim()==="けす"){LF.zones=Z.filter(q=>q!==z)}else{z.name=o.name.trim()||z.name;z.type=o.type}lfSave();gdSync();lfDraw()}));B.append(r)})}
+function gdIn(z,x,y){let c=false;const P=z.pts||[];for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
 async function gdEdit(x){const s=x||{name:"",kind:"草花",place:"",planted:lfToday(),water:"",fert:"",h:"",memo:"",emo:""};let file=null;
   const ph=el("div","lfphrow");const prev=el("div","lfth big",s.emo||GEMO[s.kind]||"🌱");if(x&&x.img)lfImg("g_"+x.id).then(u=>{if(u){prev.textContent="";const im=document.createElement("img");im.src=u;prev.append(im)}});
   ph.append(prev,lfBtn("📷 写真","lfb2",async()=>{const f=await lfPick("image/*",true);if(!f)return;file=f;const u=await lfThumb(f);prev.textContent="";const im=document.createElement("img");im.src=u;prev.append(im)}));
-  const o=await lfForm(x?"植物を編集":"植物を登録",[{k:"name",l:"名前",v:s.name,ph:"例：オリーブ・ミニトマト",node:ph},{k:"kind",l:"種類",t:"sel",o:GKINDS,v:s.kind},{k:"place",l:"場所のメモ",v:s.place,ph:"例：南の庭・玄関横"},{k:"planted",l:"植えた日",t:"date",v:s.planted},{k:"water",l:"水やり（何日ごと？空なら種類のめやす）",t:"number",v:s.water},{k:"fert",l:"肥料（何日ごと？空なら種類のめやす）",t:"number",v:s.fert},{k:"h",l:"高さ（m・3Dの大きさ）",t:"number",v:s.h},{k:"memo",l:"メモ",t:"area",rows:3,v:s.memo}].concat(x?[{k:"del",l:"消すときは「けす」と入力",v:""}]:[]),x?"保存":"登録");
+  const o=await lfForm(x?"植物を編集":"植物を登録",[{k:"name",l:"名前",v:s.name,ph:"例：オリーブ・ミニトマト",node:ph},{k:"kind",l:"種類",t:"sel",o:GKINDS,v:s.kind},{k:"look",l:"3Dでの見た目",t:"sel",o:["名前から自動",...GSPEC.map(x=>x[1])],v:(GSPEC.find(x=>x[0]===s.look)||[0,"名前から自動"])[1]},{k:"place",l:"場所のメモ",v:s.place,ph:"例：南の庭・玄関横"},{k:"planted",l:"植えた日",t:"date",v:s.planted},{k:"water",l:"水やり（何日ごと？空なら種類のめやす）",t:"number",v:s.water},{k:"fert",l:"肥料（何日ごと？空なら種類のめやす）",t:"number",v:s.fert},{k:"h",l:"高さ（m・3Dの大きさ）",t:"number",v:s.h},{k:"memo",l:"メモ",t:"area",rows:3,v:s.memo}].concat(x?[{k:"del",l:"消すときは「けす」と入力",v:""}]:[]),x?"保存":"登録");
   if(!o)return;if(x&&o.del.trim()==="けす"){LF.garden=gdState().filter(p=>p!==x);lfSave();lfDraw();gdSync();return}if(!o.name.trim()){toast("名前を入れてね");return}
-  Object.assign(s,{name:o.name.trim(),kind:o.kind,place:o.place.trim(),planted:o.planted||lfToday(),water:+o.water||GWATER[o.kind],fert:+o.fert||GFERT[o.kind],h:+o.h||"",memo:o.memo});
+  Object.assign(s,{look:(GSPEC.find(x=>x[1]===o.look)||[""])[0],name:o.name.trim(),kind:o.kind,place:o.place.trim(),planted:o.planted||lfToday(),water:+o.water||GWATER[o.kind],fert:+o.fert||GFERT[o.kind],h:+o.h||"",memo:o.memo});
   if(!x){s.id=lfId();s.reg=lfToday();gdState().push(s)}if(file){try{lfImgSave("g_"+s.id,await lfThumb(file));s.img=1}catch(e){}}lfSave();lfDraw();gdSync();
   if(!x&&await askBox(`「${s.name}」を3Dの家の模型に置く？`,"置く","あとで"))gd3D(null,s.id)}
 function gdCare(p){const ov=el("div","lfov");const bx=el("div","lfdlg");bx.append(el("div","lfdt",`📖 ${p.name}の育て方`));
@@ -3091,9 +3099,9 @@ function gdCare(p){const ov=el("div","lfov");const bx=el("div","lfdlg");bx.appen
   bx.append(ask);if(p.care)bx.append(el("p","lfnote","聞いた内容は保存されるから、オフラインでも見られるよ"));
   const r=el("div","lfrow");r.append(lfBtn("閉じる","lfb",()=>ov.remove()));bx.append(r);ov.append(bx);document.body.append(ov)}
 /* 3Dの家（house3d.html）をかさねて開く */
-let gdFrame=null,gdWant=null;
-function gdPlants(){return gdState().map(p=>({id:p.id,name:p.name,kind:p.kind,emo:p.emo||GEMO[p.kind],h:p.h,x:p.x,z:p.z,warn:gdDue(p).warn}))}
-function gdSync(){if(gdFrame&&gdFrame.contentWindow)gdFrame.contentWindow.postMessage({type:"adh-plants",plants:gdPlants()},"*")}
+let gdFrame=null,gdWant=null,gdBackCb=null;
+function gdPlants(){return gdState().map(p=>({id:p.id,name:p.name,kind:p.kind,look:p.look||gdGuess(p.name,p.kind),emo:p.emo||GEMO[p.kind],h:p.h,w:p.w,x:p.x,z:p.z,warn:gdDue(p).warn}))}
+function gdSync(){if(gdFrame&&gdFrame.contentWindow)gdFrame.contentWindow.postMessage({type:"adh-plants",plants:gdPlants(),zones:gdZones()},"*")}
 function gd3D(focus,place){gdWant={focus,place};let ov=$("gd3dP");if(!ov){ov=el("div","gd3d");ov.id="gd3dP";const h=el("div","gd3dh");h.append(el("b",null,"🏡 お庭（家の3D模型）"),lfBtn("閉じる","gdclose",()=>{ov.classList.remove("open")}));
     gdFrame=document.createElement("iframe");gdFrame.src="house3d.html?adh=1";gdFrame.allow="fullscreen";ov.append(h,gdFrame);$("game").append(ov)}
   ov.classList.add("open");gdKick()}
@@ -3102,9 +3110,32 @@ function gdKick(){if(!gdFrame||!gdFrame.dataset.ready)return;gdSync();const w=gd
 addEventListener("message",e=>{if(!gdFrame||e.source!==gdFrame.contentWindow)return;const d=e.data||{};
   if(d.type==="adh-ready"){gdFrame.dataset.ready=1;gdKick()}
   if(d.type==="adh-placed"&&d.id){const p=gdState().find(q=>q.id===d.id);if(p){p.x=d.x;p.z=d.z;lfSave();toast("📍 "+p.name+"の場所を決めたよ");if(lfTab==="garden")lfDraw()}}
+  if(d.type==="adh-new"){const sp=GSPEC.find(x=>x[0]===d.look)||["pot","鉢植え","鉢植え"];const kind=sp[2];const n={id:lfId(),name:sp[1],kind,look:sp[0],place:"",planted:lfToday(),reg:lfToday(),water:GWATER[kind],fert:GFERT[kind],h:"",memo:"",x:d.x,z:d.z};gdState().push(n);lfSave();gdSync();toast(`🌱 ${sp[1]}を植えたよ。お庭の一覧で名前や手入れの日を変えられるよ`);if(lfTab==="garden"||lfTab==="home")lfDraw()}
+  if(d.type==="adh-zone"&&d.zone){const z=Object.assign({id:lfId()},d.zone);const same=gdZones().filter(q=>q.type===z.type).length;if(same)z.name=z.type+(same+1);gdZones().push(z);lfSave();gdSync();toast(`▱ ${z.name}を登録したよ`);if(lfTab==="garden")lfDraw()}
+  if(d.type==="adh-back-done"&&gdBackCb){const cb=gdBackCb;gdBackCb=null;cb(d.handled)}
   if(d.type==="adh-tap"){const p=gdState().find(q=>q.id===d.id);if(p){const dd=gdDue(p);toast(`${p.emo||GEMO[p.kind]} ${p.name}：💧${dd.w<=0?"今日":"あと"+dd.w+"日"}・🌱${dd.f<=0?"今日":"あと"+dd.f+"日"}`)}}});
 
 $("lifeBtn").onclick=()=>lfOpen("home");
+
+/* ---- スマホの「戻る」でアプリを閉じないように：開いている画面を1つずつ閉じる ---- */
+(()=>{let lastBack=0;const guard=()=>{try{if(!(window.history.state&&window.history.state.adh))window.history.pushState({adh:1},"")}catch(e){}};["pointerdown","keydown"].forEach(t=>addEventListener(t,guard,true));
+  const vis=n=>n&&n.offsetParent!==null||(n&&getComputedStyle(n).position==="fixed"&&getComputedStyle(n).display!=="none");
+  function closeTop(){const ovs=[...document.body.children].filter(n=>n.tagName==="DIV"&&getComputedStyle(n).position==="fixed"&&+getComputedStyle(n).zIndex>=900&&getComputedStyle(n).display!=="none"&&!n.classList.contains("lfspark"));
+    if(ovs.length){const o=ovs[ovs.length-1];const bs=[...o.querySelectorAll("button")];const no=bs.find(b=>/^(やめる|閉じる|あとで|キャンセル|今のまま|いいえ)/.test(b.textContent.trim()));if(no)no.click();else o.remove();return true}
+    const gm=document.querySelector(".grpmenu");if(gm){gm.remove();document.querySelectorAll(".grp.on").forEach(b=>b.classList.remove("on"));return true}
+    const g3=$("gd3dP");if(g3&&g3.classList.contains("open")){return "3d"}
+    const opens=[...document.querySelectorAll("#game .open, body > .open")].filter(n=>n.id!=="gd3dP"&&!n.classList.contains("grp")&&getComputedStyle(n).display!=="none");
+    if(!opens.length)return false;opens.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0));const o=opens[0];
+    if(o.id==="lifeP"&&lfTab!=="home"){lfTab="home";lfDraw();return true}
+    if(o.id==="studyP"&&$("stBack").style.display!=="none"){$("stBack").click();return true}
+    const hb=[...o.querySelectorAll("header button, button")].filter(b=>b.offsetParent!==null);const bk=hb.find(b=>/^(戻る|‹|←)/.test(b.textContent.trim()));if(bk){bk.click();return true}
+    const cl=hb.find(b=>/閉じる|しまう|×|✕/.test(b.textContent.trim())||b.dataset.close);if(cl){cl.click();return true}
+    o.classList.remove("open");return true}
+  addEventListener("popstate",()=>{const r=closeTop();
+    if(r==="3d"){gdBackCb=h=>{if(!h)$("gd3dP").classList.remove("open")};try{gdFrame.contentWindow.postMessage({type:"adh-back"},"*")}catch(e){$("gd3dP").classList.remove("open")}setTimeout(()=>{if(gdBackCb){gdBackCb=null;$("gd3dP").classList.remove("open")}},600);guard();return}
+    if(r){guard();return}
+    if(Date.now()-lastBack<2000){window.history.back();return}
+    lastBack=Date.now();toast("もう一度「戻る」を押すとADHを閉じるよ");guard()})})();
 /* ---- 右上のボタンをジャンルごとにまとめる ---- */
 const GRPS={grpWork:{t:"🛠 しごと・勉強",items:[["boardBtn","🗂","プロジェクト","開発の進み具合"],["meetBtn","🤝","AIチーム会議","みんなで相談"],["studyBtn","📚","生成AIパスポート","勉強・暗記カード"]]},
  grpUs:{t:"💖 ふたりのこと",items:[["memBtn","📝","記憶ノート","覚えていること"],["bondBtn","💖","思い出アルバム","ふたりの思い出"],["logBtn","📜","ログ","これまでの会話"],["skinBtn","🎨","キャラ切り替え","紬・燈と差分"]]}};

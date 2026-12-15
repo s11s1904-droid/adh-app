@@ -1904,36 +1904,110 @@ function frame(){
 
 // ---------- ADH 庭の管理帳との連携（ADHの中で開いたときだけ動く） ----------
 if(new URLSearchParams(location.search).has('adh')){
-  const plantG = new THREE.Group(); scene.add(plantG); let PL = [], placing = null, plantLbls = [];
-  const trunkM = M(0x7a5a3a,{roughness:.9}), leafA = M(0x4f8a3e,{roughness:.9}), leafB = M(0x6fa552,{roughness:.9}), flowerM = M(0xe98aa6,{roughness:.8}), vegM = M(0x8bbf5a,{roughness:.9}), potPM = M(0xc77a4a,{roughness:.8}), warnM = new THREE.MeshBasicMaterial({color:0xff7a3c});
-  const ring = new THREE.Mesh(new THREE.RingGeometry(.28,.36,32), new THREE.MeshBasicMaterial({color:0xffcf3c, side:THREE.DoubleSide})); ring.rotation.x = -Math.PI/2; ring.visible = false; scene.add(ring);
-  function plantMesh(p){ const G = new THREE.Group(); G.userData.adhPlant = p.id; const add2 = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; G.add(m); return m; };
-    const k = p.kind || '草花', s = Math.max(.4, Math.min(4, +p.h || ({'木':2.4,'低木':.9,'草花':.35,'野菜':.5,'ハーブ':.35,'多肉':.2,'鉢植え':.6,'芝':.05}[k] || .5)));
-    if(k==='木'){ add2(new THREE.CylinderGeometry(.06,.09,s*.55,8), trunkM, 0, s*.27, 0); add2(new THREE.SphereGeometry(s*.3,12,10), leafA, 0, s*.68, 0); add2(new THREE.SphereGeometry(s*.22,12,10), leafB, s*.12, s*.82, s*.08); }
-    else if(k==='低木'){ add2(new THREE.SphereGeometry(s*.5,12,10), leafA, 0, s*.45, 0).scale.set(1,.8,1); }
-    else if(k==='芝'){ add2(new THREE.BoxGeometry(1,.04,1), leafB, 0, .02, 0); }
-    else if(k==='鉢植え'||k==='多肉'){ add2(new THREE.CylinderGeometry(.16,.12,.24,14), potPM, 0, .12, 0); add2(new THREE.SphereGeometry(Math.max(.12,s*.3),10,8), k==='多肉'?vegM:leafA, 0, .24+Math.max(.1,s*.25), 0); }
-    else { for(let i=0;i<5;i++){ const a = i/5*Math.PI*2, r = .12; add2(new THREE.ConeGeometry(.06, s, 6), k==='野菜'?vegM:leafB, Math.cos(a)*r, s/2, Math.sin(a)*r); if(k==='草花') add2(new THREE.SphereGeometry(.06,8,6), flowerM, Math.cos(a)*r, s+.03, Math.sin(a)*r); } }
-    if(p.warn){ add2(new THREE.SphereGeometry(.09,10,8), warnM, 0, s*1.05+.35, 0); }
+  const plantG = new THREE.Group(), zoneG = new THREE.Group(); scene.add(zoneG); scene.add(plantG); let PL = [], ZN = [], placing = null, planting = null, drawing = null, plantLbls = [];
+  const MON = new Date().getMonth()+1, inM = a => a && a.includes(MON);
+  const mat = c => M(c,{roughness:.85}); const MC = {}; const mm = c => MC[c] || (MC[c] = mat(c));
+  const LOOKS = {
+    olive:{n:'オリーブ',t:'tree',h:2.4,leaf:0x8d9c6a,trunk:0x8a8070},
+    tonerico:{n:'シマトネリコ',t:'multi',h:3,leaf:0x86b86a,trunk:0xb8a890},
+    momiji:{n:'モミジ',t:'layer',h:2.6,leaf:0x6f9e3c,aut:0xd2462a,dec:1,trunk:0x6a4a34},
+    sakura:{n:'サクラ',t:'tree',h:3.4,leaf:0x5f9440,fl:0xf6bccd,flM:[3,4],aut:0xd9822b,dec:1,trunk:0x5a3f2e,wide:1.3},
+    yamaboushi:{n:'ヤマボウシ',t:'tree',h:3,leaf:0x5f9440,fl:0xf8f6ea,flM:[5,6],aut:0xb8402a,dec:1,trunk:0x7a6450},
+    conifer:{n:'コニファー',t:'cone',h:2,leaf:0x2f5a3a},
+    hedge:{n:'生け垣',t:'hedge',h:1.1,leaf:0x3f6e32},
+    tsutsuji:{n:'ツツジ',t:'shrub',h:.8,leaf:0x4f7f3a,fl:0xe9579a,flM:[4,5]},
+    ajisai:{n:'アジサイ',t:'shrub',h:1,leaf:0x4f8a3e,fl:0x7f9fe0,flM:[6,7],big:1},
+    rose:{n:'バラ',t:'shrub',h:1.1,leaf:0x3f6a34,fl:0xd8283f,flM:[5,6,10,11]},
+    lavender:{n:'ラベンダー',t:'spike',h:.55,leaf:0x8ea38a,fl:0x9b7fd4,flM:[6,7]},
+    rosemary:{n:'ローズマリー',t:'spike',h:.6,leaf:0x5f7a5a,fl:0x8fb0e8,flM:[11,12,1,2,3,4]},
+    basil:{n:'バジル',t:'bush',h:.4,leaf:0x6fb04a},
+    tomato:{n:'ミニトマト',t:'stake',h:1.3,leaf:0x4f8a34,fr:0xe0352b,frM:[6,7,8,9]},
+    eggplant:{n:'ナス',t:'stake',h:.9,leaf:0x3f6a34,fr:0x4a2a5a,frM:[6,7,8,9,10]},
+    cucumber:{n:'キュウリ',t:'net',h:1.6,leaf:0x5a9a3a,fr:0x3f7a2a,frM:[6,7,8]},
+    strawberry:{n:'イチゴ',t:'low',h:.2,leaf:0x4f8a3e,fr:0xe0352b,frM:[4,5,6]},
+    tulip:{n:'チューリップ',t:'flower',h:.4,leaf:0x6fa552,fl:0xe84a5f,flM:[3,4,5]},
+    sunflower:{n:'ひまわり',t:'tall',h:1.8,leaf:0x5a9a3a,fl:0xf5c218,flM:[7,8,9]},
+    pansy:{n:'パンジー',t:'low',h:.15,leaf:0x5f9440,fl:0x8a5cc7,flM:[11,12,1,2,3,4,5]},
+    lawn:{n:'芝生',t:'lawn',h:.05,leaf:0x7fb35a},
+    succulent:{n:'多肉植物',t:'pot',h:.2,leaf:0x8ab08a,pot:0xc9b8a0},
+    pot:{n:'鉢植え',t:'pot',h:.6,leaf:0x4f8a3e,pot:0xc77a4a}};
+  const KLOOK = {'木':'olive','低木':'tsutsuji','草花':'tulip','野菜':'tomato','ハーブ':'basil','多肉':'succulent','鉢植え':'pot','芝':'lawn'};
+  function plantMesh(p){ const L = LOOKS[p.look] || LOOKS[KLOOK[p.kind]] || LOOKS.pot; const G = new THREE.Group(); G.userData.adhPlant = p.id;
+    const add2 = (geo, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, typeof c==='number'?mm(c):c); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
+    const s = Math.max(.08, Math.min(6, +p.h || L.h)), k = s / L.h;
+    const bare = L.dec && (MON===12||MON<=2), autumn = L.dec && (MON===10||MON===11), bloom = L.fl && inM(L.flM), fruit = L.fr && inM(L.frM);
+    const leaf = bloom && (L.t==='tree') && L.n==='サクラ' ? L.fl : autumn ? L.aut : L.leaf;
+    const sph = (r) => new THREE.IcosahedronGeometry(r, 1);
+    const dots = (n, r, cy, ry, c, sz) => { for(let i=0;i<n;i++){ const a = i*2.399, rr = r*Math.sqrt((i+.5)/n), y = cy + (((i*37)%11)/11-.5)*ry; add2(new THREE.SphereGeometry(sz,6,5), c, Math.cos(a)*rr, y, Math.sin(a)*rr); } };
+    const trunk = (h, r, c) => add2(new THREE.CylinderGeometry(r*.7, r, h, 7), c || L.trunk || 0x6a4a34, 0, h/2, 0);
+    if(L.t==='tree'){ const w = (L.wide||1); trunk(s*.5, .07*k+.03);
+      if(bare){ for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; const b = add2(new THREE.CylinderGeometry(.02,.035,s*.4,5), L.trunk, Math.cos(a)*s*.12, s*.62, Math.sin(a)*s*.12); b.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5); } }
+      else { add2(sph(s*.28*w), leaf, 0, s*.7, 0, 1, .85, 1); add2(sph(s*.2*w), leaf, s*.16*w, s*.62, s*.08, 1, .9, 1); add2(sph(s*.19*w), leaf, -s*.14*w, s*.64, -s*.1, 1, .9, 1);
+        if(bloom && L.n!=='サクラ') dots(22, s*.3*w, s*.72, s*.3, L.fl, .05); } }
+    else if(L.t==='multi'){ for(let i=0;i<3;i++){ const a=i/3*Math.PI*2+.4; const b = add2(new THREE.CylinderGeometry(.025,.04,s*.6,6), L.trunk, Math.cos(a)*.1, s*.3, Math.sin(a)*.1); b.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); }
+      for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; add2(sph(s*.16), L.leaf, Math.cos(a)*s*.14, s*(.66+(i%2)*.12), Math.sin(a)*s*.14, 1, .8, 1); } }
+    else if(L.t==='layer'){ trunk(s*.55, .06);
+      if(!bare) for(let i=0;i<3;i++){ const r = s*(.42-i*.1); add2(new THREE.CylinderGeometry(r, r*1.1, s*.1, 12), leaf, (i-1)*.06, s*(.5+i*.16), 0); } }
+    else if(L.t==='cone'){ trunk(s*.12, .06, 0x5a4030); add2(new THREE.ConeGeometry(s*.26, s*.9, 10), L.leaf, 0, s*.55, 0); }
+    else if(L.t==='hedge'){ const w = +p.w || 1.8; add2(new THREE.BoxGeometry(w, s, .5), L.leaf, 0, s/2, 0); }
+    else if(L.t==='shrub'){ add2(sph(s*.5), L.leaf, 0, s*.45, 0, 1.15, .8, 1.15); if(bloom) dots(L.big?9:18, s*.5, s*.62, s*.35, L.fl, L.big?.11:.05); }
+    else if(L.t==='spike'){ for(let i=0;i<9;i++){ const a=i*2.4, r=.1*Math.sqrt(i/9); const st = add2(new THREE.CylinderGeometry(.015,.03,s,4), L.leaf, Math.cos(a)*r, s/2, Math.sin(a)*r); st.rotation.set(Math.sin(a)*.25,0,-Math.cos(a)*.25); if(bloom) add2(new THREE.CylinderGeometry(.02,.03,s*.25,5), L.fl, Math.cos(a)*(r+s*.11), s*.95, Math.sin(a)*(r+s*.11)); } add2(sph(.18), L.leaf, 0, .08, 0, 1.3, .5, 1.3); }
+    else if(L.t==='bush'){ add2(sph(s*.45), L.leaf, 0, s*.45, 0, 1, .9, 1); }
+    else if(L.t==='stake'||L.t==='net'){ if(L.t==='stake'){ add2(new THREE.CylinderGeometry(.012,.012,s*1.1,4), 0xb89a6a, 0, s*.55, 0); } else { add2(new THREE.BoxGeometry(.9,s*1.05,.01), new THREE.MeshStandardMaterial({color:0xd8d0c0, wireframe:true}), 0, s*.52, 0); }
+      for(let i=0;i<6;i++) add2(sph(.12), L.leaf, ((i%3)-1)*(L.t==='net'?.3:.08), .2+i*s*.14, ((i%2)-.5)*.1, 1, .7, 1); if(fruit) dots(L.t==='stake'?9:6, .15, s*.5, s*.6, L.fr, L.n==='ナス'?.06:.045); }
+    else if(L.t==='low'){ for(let i=0;i<5;i++){ const a=i/5*Math.PI*2; add2(sph(.09), L.leaf, Math.cos(a)*.1, .06, Math.sin(a)*.1, 1, .5, 1); } if(bloom) dots(6, .14, .12, .02, L.fl, .04); if(fruit) dots(5, .14, .06, .02, L.fr, .035); }
+    else if(L.t==='flower'){ for(let i=0;i<7;i++){ const a=i*2.4, r=.14*Math.sqrt(i/7); add2(new THREE.CylinderGeometry(.008,.01,s,4), L.leaf, Math.cos(a)*r, s/2, Math.sin(a)*r); if(bloom) add2(new THREE.CylinderGeometry(.04,.025,.07,6), L.fl, Math.cos(a)*r, s, Math.sin(a)*r); } }
+    else if(L.t==='tall'){ for(let i=0;i<3;i++){ const x=(i-1)*.2; add2(new THREE.CylinderGeometry(.02,.03,s,5), L.leaf, x, s/2, 0); add2(sph(.1), L.leaf, x, s*.5, .05, 1.4, .4, 1); if(bloom){ add2(new THREE.CylinderGeometry(.14,.14,.03,12), L.fl, x, s, .03).rotation.x = 1.2; add2(new THREE.CylinderGeometry(.07,.07,.04,10), 0x5a3a1a, x, s+.01, .045).rotation.x = 1.2; } } }
+    else if(L.t==='lawn'){ const w = +p.w || 2; add2(new THREE.BoxGeometry(w, .04, w), L.leaf, 0, .02, 0); }
+    else { add2(new THREE.CylinderGeometry(.17,.12,.26,14), L.pot||0xc77a4a, 0, .13, 0); if(L.n==='多肉植物'){ for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; const lf = add2(new THREE.ConeGeometry(.04,.14,5), L.leaf, Math.cos(a)*.06, .3, Math.sin(a)*.06); lf.rotation.set(Math.sin(a)*.9,0,-Math.cos(a)*.9); } } else add2(sph(Math.max(.15,s*.3)), L.leaf, 0, .26+Math.max(.12,s*.25), 0); }
+    if(p.warn) add2(new THREE.SphereGeometry(.08,10,8), new THREE.MeshBasicMaterial({color:0xff7a3c}), 0, s*1.05+.35, 0);
     return G; }
+  const ZCOL = {'花壇':0x8a5a3a,'菜園':0x6b4a2e,'芝生':0x86b860,'植木':0x5f8a4a,'砂利':0xbdb6a8,'ウッドデッキ':0xb08a5e};
+  function drawZones(){ zoneG.clear(); for(const z of ZN){ if(!z.pts || z.pts.length<3) continue; const sh = new THREE.Shape(z.pts.map(([x,zz]) => new THREE.Vector2(x, -zz))); const y = Math.max(...z.pts.map(([x,zz]) => groundY(x,zz))) + .012;
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({color:ZCOL[z.type]||0x86b860, roughness:1, transparent:true, opacity:.85, side:THREE.DoubleSide})); m.rotation.x = -Math.PI/2; m.position.y = y; m.receiveShadow = true; zoneG.add(m);
+      const pts = z.pts.map(([x,zz]) => new THREE.Vector3(x, y+.01, zz)); pts.push(pts[0].clone()); zoneG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color:0xffffff}))); } }
   function drawPlants(){ plantG.clear(); for(const L of plantLbls){ L.el.remove(); const i = labels.indexOf(L); if(i>=0) labels.splice(i,1); } plantLbls = [];
+    for(const z of ZN){ if(!z.pts||z.pts.length<3) continue; const cx = z.pts.reduce((a,p)=>a+p[0],0)/z.pts.length, cz = z.pts.reduce((a,p)=>a+p[1],0)/z.pts.length; label('▱ '+z.name, cx, groundY(cx,cz)+.15, cz, ['ext','1f','2f'], 'zn'); plantLbls.push(labels[labels.length-1]); }
     for(const p of PL){ if(p.x==null) continue; const y = groundY(p.x, p.z); const G = plantMesh(p); G.position.set(p.x, y+.002, p.z); plantG.add(G);
-      label((p.warn?'💧 ':'')+(p.emo||'🌱')+' '+p.name, p.x, y+1.0, p.z, ['ext','1f','2f'], 'pl'+(p.warn?' warn':'')); plantLbls.push(labels[labels.length-1]); } }
-  const st = document.createElement('style'); st.textContent = '.lbl.pl{background:rgba(63,110,50,.92);color:#fff;font-weight:700}.lbl.pl.warn{background:rgba(214,110,40,.95)}#adhBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;background:#3f6e32;color:#fff;padding:10px 16px;border-radius:999px;font:700 14px sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none;align-items:center;gap:10px}#adhBar button{border:0;border-radius:99px;padding:5px 12px;font:inherit;background:#fff;color:#3f6e32}'; document.head.append(st);
+      label((p.warn?'💧 ':'')+(p.emo||'🌱')+' '+p.name, p.x, y+Math.min(3.6,(+p.h||((LOOKS[p.look]||{}).h)||1))+.45, p.z, ['ext','1f','2f'], 'pl'+(p.warn?' warn':'')); plantLbls.push(labels[labels.length-1]); } }
+  const st = document.createElement('style'); st.textContent = '.lbl.pl{background:rgba(63,110,50,.92);color:#fff;font-weight:700}.lbl.pl.warn{background:rgba(214,110,40,.95)}.lbl.zn{background:rgba(255,255,255,.85);color:#5a4a2a;border:1px dashed #8a6a4a}#adhBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;background:#3f6e32;color:#fff;padding:9px 14px;border-radius:18px;font:700 13px sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:92vw}#adhBar button{border:0;border-radius:99px;padding:5px 12px;font:inherit;background:#fff;color:#3f6e32}#adhBar button.on{background:#f5c218;color:#3a2a0a}#adhTools{position:fixed;right:10px;top:42%;z-index:25;display:flex;flex-direction:column;gap:8px}#adhTools button{border:0;border-radius:14px;padding:10px 12px;font:700 13px sans-serif;background:#3f6e32;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.3)}#adhPal{position:fixed;left:0;right:0;bottom:0;z-index:35;background:#fbf5ec;border-radius:18px 18px 0 0;padding:14px 12px 20px;box-shadow:0 -6px 20px rgba(0,0,0,.3);display:none;font:13px sans-serif;color:#3a2a22;max-height:60vh;overflow:auto}#adhPal h4{margin:4px 2px 8px;font-size:14px}#adhPal .g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}#adhPal .g button{border:0;background:#fff;border-radius:12px;padding:8px 2px;font:700 11px sans-serif;color:#3a2a22;box-shadow:0 1px 3px rgba(0,0,0,.12)}#adhPal .x{width:100%;border:0;border-radius:99px;padding:10px;background:#e9dccb;font:700 13px sans-serif}';
+  document.head.append(st);
   const bar = document.createElement('div'); bar.id = 'adhBar'; document.body.append(bar);
-  function showBar(t){ bar.innerHTML = ''; if(!t){ bar.style.display = 'none'; return; } bar.append(document.createTextNode(t)); const c = document.createElement('button'); c.textContent = 'やめる'; c.onclick = () => { placing = null; ring.visible = false; showBar(''); parent.postMessage({type:'adh-placed', id:null}, '*'); }; bar.append(c); bar.style.display = 'flex'; }
-  addEventListener('message', e => { const d = e.data || {}; if(d.type === 'adh-plants'){ PL = d.plants || []; drawPlants(); }
-    if(d.type === 'adh-place'){ placing = d.id; showBar('「'+(d.name||'植物')+'」を置きたい場所をタップしてね'); controls.target.set(3.5,1,3); camera.position.set(3.5, innerWidth<innerHeight?24:17, 3.01); controls.update(); }
+  const tools = document.createElement('div'); tools.id = 'adhTools'; tools.innerHTML = '<button data-a="plant">🌱 植える</button><button data-a="zone">▱ 庭エリア</button><button data-a="top">⬇ 真上</button>'; document.body.append(tools);
+  const pal = document.createElement('div'); pal.id = 'adhPal'; document.body.append(pal);
+  const topView = () => { controls.target.set(3.5,1,3); camera.position.set(3.5, innerWidth<innerHeight?24:17, 3.01); controls.update(); };
+  function showBar(t, extra){ bar.innerHTML = ''; if(!t){ bar.style.display = 'none'; return; } bar.append(document.createTextNode(t)); (extra||[]).forEach(b => bar.append(b)); const c = document.createElement('button'); c.textContent = 'やめる'; c.onclick = cancelAll; bar.append(c); bar.style.display = 'flex'; }
+  const btn = (t, fn, cls) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; if(cls) b.className = cls; return b; };
+  function cancelAll(){ if(placing) parent.postMessage({type:'adh-placed', id:null}, '*'); placing = null; planting = null; drawing = null; drawZoneTmp(); ring.visible = false; showBar(''); }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.28,.36,32), new THREE.MeshBasicMaterial({color:0xffcf3c, side:THREE.DoubleSide})); ring.rotation.x = -Math.PI/2; ring.visible = false; scene.add(ring);
+  const tmpG = new THREE.Group(); scene.add(tmpG);
+  function drawZoneTmp(){ tmpG.clear(); if(!drawing) return; const pts = drawing.pts.map(([x,z]) => new THREE.Vector3(x, groundY(x,z)+.03, z)); for(const p of pts){ const d = new THREE.Mesh(new THREE.SphereGeometry(.08,10,8), new THREE.MeshBasicMaterial({color:0xffcf3c})); d.position.copy(p); tmpG.add(d); }
+    if(pts.length>1){ const q = pts.slice(); if(pts.length>2) q.push(pts[0].clone()); tmpG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(q), new THREE.LineBasicMaterial({color:0xffcf3c}))); } }
+  function zoneBar(){ const types = Object.keys(ZCOL); const chips = types.map(t => btn(t, () => { drawing.type = t; zoneBar(); }, drawing.type===t?'on':''));
+    showBar(`庭エリアの角を順にタップ（${drawing.pts.length}点）`, [...chips, btn('1つ戻す', () => { drawing.pts.pop(); drawZoneTmp(); zoneBar(); }), btn('完了', () => { if(drawing.pts.length<3) return; parent.postMessage({type:'adh-zone', zone:{type:drawing.type, name:drawing.type, pts:drawing.pts}}, '*'); drawing = null; drawZoneTmp(); showBar(''); })]); }
+  tools.onclick = e => { const a = e.target.dataset && e.target.dataset.a; if(!a) return; cancelAll();
+    if(a==='top') topView();
+    if(a==='zone'){ drawing = {type:'花壇', pts:[]}; topView(); zoneBar(); }
+    if(a==='plant'){ const groups = {}; Object.entries(LOOKS).forEach(([id,L]) => { const g = {tree:'木',multi:'木',layer:'木',cone:'木',hedge:'低木・生け垣',shrub:'低木・生け垣',spike:'ハーブ',bush:'ハーブ',stake:'野菜',net:'野菜',low:'草花・野菜',flower:'草花',tall:'草花',lawn:'そのほか',pot:'そのほか'}[L.t]||'そのほか'; (groups[g]=groups[g]||[]).push([id,L]); });
+      pal.innerHTML = ''; Object.entries(groups).forEach(([g,list]) => { const h = document.createElement('h4'); h.textContent = g; const gr = document.createElement('div'); gr.className = 'g'; list.forEach(([id,L]) => gr.append(btn(L.n, () => { pal.style.display = 'none'; planting = id; topView(); showBar(`「${L.n}」を植える場所をタップしてね`); }))); pal.append(h, gr); });
+      pal.append(btn('閉じる', () => pal.style.display = 'none', 'x')); pal.style.display = 'block'; } };
+  addEventListener('message', e => { const d = e.data || {}; if(d.type === 'adh-plants'){ PL = d.plants || []; ZN = d.zones || []; drawZones(); drawPlants(); }
+    if(d.type === 'adh-place'){ cancelAll(); placing = d.id; showBar('「'+(d.name||'植物')+'」を置きたい場所をタップしてね'); topView(); }
+    if(d.type === 'adh-back'){ if(pal.style.display==='block'){ pal.style.display='none'; parent.postMessage({type:'adh-back-done', handled:true}, '*'); } else if(placing||planting||drawing){ cancelAll(); parent.postMessage({type:'adh-back-done', handled:true}, '*'); } else parent.postMessage({type:'adh-back-done', handled:false}, '*'); }
     if(d.type === 'adh-focus'){ const p = PL.find(q => q.id === d.id); if(p && p.x!=null){ controls.target.set(p.x, groundY(p.x,p.z)+.5, p.z); camera.position.set(p.x-4, 5, p.z-4); controls.update(); ring.position.set(p.x, groundY(p.x,p.z)+.03, p.z); ring.visible = true; setTimeout(()=>ring.visible=false, 3000); } } });
   let dn = null;
   renderer.domElement.addEventListener('pointerdown', e => { dn = {x:e.clientX, y:e.clientY, t:performance.now()}; }, {capture:true});
   renderer.domElement.addEventListener('pointerup', e => { if(!dn) return; const mv = Math.hypot(e.clientX-dn.x, e.clientY-dn.y), dt = performance.now()-dn.t; dn = null; if(mv > 8 || dt > 450) return;
     ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc, camera);
-    if(placing){ const h = ray.intersectObjects([site], true).find(hh => hh.object.isMesh); if(!h) return; const x = +h.point.x.toFixed(2), z = +h.point.z.toFixed(2);
-      ring.position.set(x, h.point.y+.03, z); ring.visible = true; parent.postMessage({type:'adh-placed', id:placing, x, z}, '*'); const p = PL.find(q => q.id === placing); if(p){ p.x = x; p.z = z; drawPlants(); } placing = null; showBar(''); setTimeout(()=>ring.visible=false, 1500); return; }
+    if(placing||planting||drawing){ const h = ray.intersectObjects([site], true).find(hh => hh.object.isMesh); if(!h) return; const x = +h.point.x.toFixed(2), z = +h.point.z.toFixed(2);
+      if(drawing){ drawing.pts.push([x,z]); drawZoneTmp(); zoneBar(); return; }
+      ring.position.set(x, h.point.y+.03, z); ring.visible = true; setTimeout(()=>ring.visible=false, 1500);
+      if(planting){ parent.postMessage({type:'adh-new', look:planting, name:LOOKS[planting].n, x, z}, '*'); planting = null; showBar(''); return; }
+      parent.postMessage({type:'adh-placed', id:placing, x, z}, '*'); const p = PL.find(q => q.id === placing); if(p){ p.x = x; p.z = z; drawPlants(); } placing = null; showBar(''); return; }
     const h = ray.intersectObjects([plantG], true)[0]; if(h){ let o = h.object; while(o && !o.userData.adhPlant) o = o.parent; if(o) parent.postMessage({type:'adh-tap', id:o.userData.adhPlant}, '*'); } });
   parent.postMessage({type:'adh-ready'}, '*');
 }
+
 </script>
 </body>
 </html>
