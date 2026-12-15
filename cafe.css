@@ -1,0 +1,58 @@
+<style>
+#cafeP{background:#2a1d17;z-index:12}
+.cfbody{flex:1;overflow-y:auto;padding:0 12px 18px;color:var(--ink);font-size:13px}
+.cfcard{background:#fffaf3;border-radius:14px;padding:12px;margin-bottom:10px;line-height:1.6}
+.cfcard h4{margin:0 0 6px;color:#8B4A3A;font-size:14px}
+.cfstat{display:flex;gap:6px;margin-bottom:10px}.cfstat>div{flex:1;background:#fffaf3;border-radius:12px;padding:8px 6px;text-align:center;line-height:1.3}
+.cfstat small{display:block;color:#8a7466;font-size:11px}.cfstat b{font-size:16px;color:#5a3426}
+.cfrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #ead8c4}.cfrow:first-of-type{border-top:0}
+.cfrow .nm{flex:1}.cfrow small{color:#8a7466}
+.cfbtn{border:0;border-radius:10px;background:#8B4A3A;color:#fff;font:inherit;font-weight:700;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.cfbtn:disabled{opacity:.4}.cfbtn.sub{background:#fff;color:#8B4A3A;border:2px solid #8B4A3A}
+.cfbtn.big{width:100%;padding:14px;font-size:16px;border-radius:14px;margin-top:4px}
+.cfsay{display:flex;gap:8px;align-items:flex-start;background:#3a2a22;color:#fff3e6;border-radius:12px;padding:8px 10px;margin-bottom:10px;font-size:12.5px;line-height:1.55}
+.cfsay b{color:#f3c5a8;white-space:nowrap}
+.cftop{display:flex;gap:6px;align-items:center;color:#fff;margin:0 0 8px;font-weight:700}
+.cftop .clk{font-size:20px;font-variant-numeric:tabular-nums}.cftop .sp{flex:1}
+.cftop .pill{background:#5a3f33;border-radius:99px;padding:3px 9px;font-size:12px}
+.cfq{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;min-height:104px}
+.cfg{flex:0 0 86px;background:#fffaf3;border-radius:12px;padding:6px;text-align:center;cursor:pointer;border:2px solid transparent;font-size:11px;line-height:1.35;position:relative}
+.cfg.on{border-color:#E8A33D;background:#fff1d6}.cfg .ic{font-size:26px;line-height:1.2}
+.cfg .od{font-weight:700;color:#5a3426}.cfg .pt{height:5px;border-radius:3px;background:#eadccd;margin-top:4px;overflow:hidden}
+.cfg .pt i{display:block;height:100%;background:#6BAA6B;transition:width .25s linear}.cfg .pt i.w{background:#E8A33D}.cfg .pt i.d{background:#C9584A}
+.cfg.vip{background:#f3ecff}.cfg.vip::after{content:"✨";position:absolute;top:2px;right:4px}
+.cfempty{color:#cdb8a8;font-size:12px;align-self:center;padding:0 6px}
+.cfst{background:#fffaf3;border-radius:14px;padding:12px;min-height:220px}
+.cfst .hd{display:flex;justify-content:space-between;align-items:baseline;color:#8B4A3A;font-weight:700}
+.cfst .stp{display:flex;gap:3px;margin:6px 0 8px}.cfst .stp i{flex:1;height:4px;border-radius:2px;background:#eadccd}.cfst .stp i.d{background:#8B4A3A}.cfst .stp i.c{background:#E8A33D}
+.cfval{font-size:34px;font-weight:800;text-align:center;color:#3a2a22;font-variant-numeric:tabular-nums;line-height:1.2}
+.cfval small{font-size:14px;color:#8a7466;margin-left:4px}
+.cfbar{position:relative;height:16px;border-radius:8px;background:#eadccd;margin:8px 0 12px;overflow:hidden}
+.cfbar .gz{position:absolute;top:0;bottom:0;background:rgba(107,170,107,.45);border-left:2px solid #6BAA6B;border-right:2px solid #6BAA6B}
+.cfbar .fl{position:absolute;left:0;top:0;bottom:0;background:#8B4A3A;opacity:.75}
+.cfbar .mk{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#3a2a22;border-radius:2px}
+.cfopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cfopts button{border:2px solid #d9c3ad;background:#fff;border-radius:12px;padding:12px 6px;font:inherit;font-weight:700;color:#5a3426;cursor:pointer}
+.cfhold{width:100%;padding:18px;font-size:17px;border-radius:16px;border:0;background:#8B4A3A;color:#fff;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cfhold.on{background:#5a3426;transform:scale(.98)}
+.cfres{text-align:center;font-size:18px;font-weight:800;padding:8px 0}.cfres.g{color:#4d8a4d}.cfres.m{color:#c58420}.cfres.b{color:#C9584A}
+.cfidle{text-align:center;color:#8a7466;padding:40px 10px;line-height:1.8}
+.cfrep td{padding:3px 0}.cfrep td:last-child{text-align:right;font-weight:700}.cfrep tr.tot td{border-top:2px solid #8B4A3A;padding-top:6px;font-size:15px}
+.cfneg{color:#C9584A!important}.cfpos{color:#4d8a4d!important}
+.cfcup{font-size:40px;text-align:center;animation:cfpop .5s ease}
+@keyframes cfpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.cfstreet{position:relative;height:132px;border-radius:14px;overflow:hidden;margin:0 0 8px;background:#BFE0F5}
+.cfsvg{position:absolute;inset:0;width:100%;height:100%}
+.cfwalkL{position:absolute;inset:0;pointer-events:none}
+.cfwk{position:absolute;bottom:14px;font-size:24px;line-height:1;transform:translateX(-50%);transition-property:left,opacity;transition-timing-function:linear;animation:cfbob .45s ease-in-out infinite alternate}
+.cfwk.r{transform:translateX(-50%) scaleX(-1)}.cfwk.go{opacity:0;transition-duration:.4s!important}
+.cfwk .bb{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;background:#fff;border-radius:8px;padding:0 3px}
+.cfwk.r .bb{transform:translateX(-50%) scaleX(-1)}
+@keyframes cfbob{from{margin-bottom:0}to{margin-bottom:3px}}
+.cfrev{border-top:1px dashed #ead8c4;padding:6px 0;font-size:12.5px}.cfrev div{display:flex;justify-content:space-between;font-weight:700;color:#5a3426}.cfrev .st{color:#E8A33D;letter-spacing:1px}
+.cfrev p{margin:3px 0 0;line-height:1.5}.cfrev small{color:#a08b7c;font-size:10.5px}
+.cfchips{display:flex;flex-wrap:wrap;gap:6px}.cfchips button{border:2px solid #d9c3ad;background:#fff;border-radius:99px;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:700;color:#5a3426;cursor:pointer}.cfchips button.on{border-color:#8B4A3A;background:#8B4A3A;color:#fff}
+.cfuse{display:inline-block;background:#E8A33D;color:#fff;border-radius:6px;padding:0 5px;font-size:10px;font-weight:700;vertical-align:1px}
+.cfcol{display:flex;flex-direction:column;gap:5px}.cfrow.use{background:#fff3df;border-radius:8px;padding-left:6px;padding-right:6px}
+.cfst .rhint,.cfcard .rhint{color:#8a7466!important;margin:4px 0}.cfrep td{background:transparent!important}.cfrep tr.sum td{border-top:1px solid #d9c3ad;padding-top:5px;font-weight:800}.cfrep td.ind{padding-left:12px;color:#8a7466;font-size:12px}
+</style>

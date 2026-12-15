@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>島津様邸 3D模型</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe7ee;font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;color:#222;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;touch-action:none}
+#top{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5}
+#title{font-weight:700;font-size:15px;background:rgba(255,255,255,.9);padding:7px 11px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#title small{display:block;font-weight:400;font-size:11px;color:#666;margin-top:2px}
+#infoBtn{pointer-events:auto;border:0;background:rgba(255,255,255,.9);border-radius:9px;padding:8px 12px;font-size:13px;box-shadow:0 1px 4px rgba(0,0,0,.12);font-family:inherit}
+#bar{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;align-items:center;z-index:5}
+.seg{display:flex;background:rgba(255,255,255,.94);border-radius:11px;padding:3px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.seg button{border:0;background:transparent;padding:9px 16px;font-size:14px;border-radius:8px;color:#333;font-family:inherit}
+.seg button.on{background:#2d3a45;color:#fff}
+.seg.small button{padding:6px 12px;font-size:12.5px}
+.lbl{position:absolute;left:0;top:0;font-size:11px;background:rgba(255,255,255,.9);padding:2px 6px;border-radius:5px;white-space:nowrap;pointer-events:none;border:1px solid rgba(0,0,0,.08);z-index:2}
+.lbl.out{background:rgba(45,58,69,.85);color:#fff}
+.lbl.n{background:#c0392b;color:#fff;font-weight:700}
+#hint{position:fixed;top:64px;line-height:1.5;left:10px;font-size:11px;color:#555;background:rgba(255,255,255,.75);padding:4px 8px;border-radius:6px;z-index:4;transition:opacity 1s}
+.panel{background:rgba(255,255,255,.95);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:10px 12px;font-size:13px;width:min(94vw,440px);box-sizing:border-box}
+.panel.hidden,.hidden{display:none!important}
+.panel .row{display:flex;align-items:center;gap:8px;margin:5px 0;flex-wrap:wrap}
+.panel .row input[type=range]{flex:1;min-width:120px}
+.panel button,.panel select{border:0;background:#e7ebee;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;color:#222}
+.panel button.on{background:#2d3a45;color:#fff}
+.panel .lab{min-width:3.6em;color:#555}
+.panel .val{min-width:4.6em;text-align:right;font-variant-numeric:tabular-nums}
+.panel .note{color:#666;font-size:11.5px;line-height:1.5}
+.panel input[type=number]{width:4.4em;border:1px solid #ccd;border-radius:6px;padding:5px;font-size:13px}
+.panel .filebtn{background:#e7ebee;border-radius:8px;padding:7px 10px;font-size:13px;cursor:pointer}
+#tools{flex-wrap:wrap;justify-content:center;max-width:96vw}
+#walkUI{position:fixed;inset:0;pointer-events:none;z-index:6}
+#joy{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.7);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(45,58,69,.75)}
+#walkTop{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto}
+#walkTop button{border:0;background:rgba(255,255,255,.92);border-radius:8px;padding:7px 10px;font-size:12.5px;font-family:inherit}
+#walkTop button.exit{background:#2d3a45;color:#fff}
+#walkHint{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));right:12px;max-width:52vw;font-size:11px;color:#fff;background:rgba(0,0,0,.45);padding:6px 8px;border-radius:8px}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 2px rgba(0,0,0,.6)}
+#info{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#info.show{display:flex}
+#info .card{background:#fff;max-width:560px;width:100%;max-height:80vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));font-size:13.5px;line-height:1.6}
+#info h3{margin:0 0 6px;font-size:15px}
+#info h4{margin:14px 0 4px;font-size:13.5px;color:#2d3a45}
+#info ul{margin:0;padding-left:18px}
+#info button{margin-top:14px;width:100%;border:0;background:#2d3a45;color:#fff;padding:11px;border-radius:10px;font-size:14px;font-family:inherit}
+</style>
+<div id="err" style="display:none;position:fixed;left:10px;right:10px;top:70px;z-index:20;background:#fff3f3;border:1px solid #d33;color:#a00;font-size:12px;padding:8px 10px;border-radius:8px;white-space:pre-wrap"></div>
+<script>
+window.__showErr = m => { const e = document.getElementById('err'); e.style.display = 'block'; e.textContent += (e.textContent ? '\n' : '') + 'エラー: ' + m; };
+addEventListener('error', e => __showErr((e.message||'') + (e.lineno ? ' (行 ' + e.lineno + ')' : '')));
+addEventListener('unhandledrejection', e => __showErr(String(e.reason && (e.reason.stack || e.reason))));
+setTimeout(() => { if(!window.__ready) __showErr('3Dの読み込みが完了していません。通信状態を確認して、ページを再読み込みしてください。'); }, 15000);
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="c"></div>
+<div id="top">
+  <div id="title">島津様邸 3D模型<small>平面図・立面図・展開図・外構図より作成</small></div>
+  <button id="infoBtn">仕様と前提</button>
+</div>
+<div id="hint">ドラッグで回転 ・ ピンチで拡大 ・ 2本指で移動<br>窓・ドア・シャッターはタップで開け閉め</div>
+<div id="bar">
+  <div id="sunPanel" class="panel hidden">
+    <div class="row"><b>日当たり</b><select id="city"></select><span class="note" id="sunRiseSet"></span></div>
+    <div class="row"><span class="lab">日付</span><input type="range" id="sDay" min="1" max="365" step="1"><span class="val" id="sDayL"></span></div>
+    <div class="row"><span class="lab">時刻</span><input type="range" id="sTime" min="240" max="1200" step="5"><span class="val" id="sTimeL"></span><button id="sPlay">▶ 再生</button></div>
+    <div class="row"><button data-d="172">夏至</button><button data-d="80">春分</button><button data-d="266">秋分</button><button data-d="356">冬至</button><button id="sToday">今日</button></div>
+    <div class="note" id="sInfo"></div>
+  </div>
+  <div id="carPanel" class="panel hidden">
+    <div class="row"><b>新型インサイト</b><span class="note">アクアトパーズ・メタリックII／全長4,785×全幅1,840×全高1,570</span></div>
+    <div class="row"><button id="cL">⟲ 15°</button><button id="cR">⟳ 15°</button><button id="cL1">⟲ 1°</button><button id="cR1">⟳ 1°</button><button id="cReset">駐車場へ戻す</button><button id="cHide">隠す</button></div>
+    <div class="row"><label class="filebtn">車の3Dデータ（.glb）を読み込む<input type="file" id="cFile" accept=".glb,.gltf" hidden></label><button id="cFlip">前後を反転</button><button id="cOrig">標準の車に戻す</button><button id="cSave">車を3Dデータ（GLB）で保存</button></div>
+    <div class="note" id="cInfo"></div>
+    <div class="note">このパネルを開いている間は、車を指でドラッグして動かせます（閉じると通常の視点操作に戻ります）。ホンダ公式コンフィギュレーターの正面・側面・背面・上面の画像と寸法図から再現（屋根・窓・車体の輪郭は画像に合わせ、下回りや見えない部分は推定）。全幅はドアミラーを含みません。</div>
+  </div>
+  <div id="windPanel" class="panel hidden">
+    <div class="row"><b>風通し（簡易計算）</b><button data-wf="1" class="on">1階</button><button data-wf="2">2階</button></div>
+    <div class="row"><span class="lab">風向き</span><select id="wDir"></select><span class="lab">外の風速</span><select id="wSpd"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select><span class="note">m/s</span></div>
+    <div class="row"><button id="wOpenAll">窓・ドアを全部開ける</button><button id="wCloseAll">全部閉める</button></div>
+    <div class="note" id="wInfo">計算中…</div>
+    <div class="note">床上1.0mで切った平面の2次元計算です（窓の高さは考慮せず、開口として扱います）。窓やドアをタップで開け閉めすると流れが変わります。線の色：青＝弱い → 黄・赤＝外と同じくらい。目安としてご覧ください。</div>
+  </div>
+  <div id="furnPanel" class="panel hidden">
+    <div class="row"><b>家具の試し置き</b><select id="fType"></select><button id="fAdd">置く</button></div>
+    <div class="note" id="fSel">家具をタップすると選択できます</div>
+    <div id="fEdit" style="display:none">
+      <div class="row">幅<input id="fW" type="number">奥行<input id="fD" type="number">高さ<input id="fH" type="number">cm<button id="fApply">反映</button></div>
+      <div class="row"><button id="fRL">⟲ 15°</button><button id="fRR">⟳ 15°</button><button id="fR90">90°回転</button><button id="fCopy">複製</button><button id="fDel">削除</button></div>
+    </div>
+    <div class="note">「置く」を押すと、表示中の階（「2階」表示なら2階、それ以外は1階）の画面中央に置きます。自転車は屋外の地面（画面中央、家の中を向いているときは玄関ポーチの横）に置かれ、ドラッグすると段差に合わせて高さも変わります。このパネルを開いている間は、家具を指でドラッグして動かせます。置いた家具はこの端末に保存され、「歩いて見る」でも見られます。</div>
+  </div>
+  <div id="morePanel" class="panel hidden">
+    <div class="row"><button id="tSite" class="on">敷地</button><button id="tLbl" class="on">部屋名</button><button id="tTop">真上から</button><button id="tReset">初期視点</button></div>
+    <div class="row"><button id="tNb" class="on">南の隣家</button><button id="tElec">電気設備</button><button id="tLamp">照明をつける</button></div>
+    <div class="note" id="elecNote" style="display:none">電気設備：<span style="color:#e0b000">●</span>照明 <span style="color:#3b82f6">■</span>スイッチ <span style="color:#f59e0b">■</span>コンセント 白い箱＝エアコン 灰＝換気扇・給気口（電気配線計画図 25.02.04）</div>
+    <div class="row"><button id="tWin">窓を開ける</button><button id="tDoor">ドアを開ける</button><button id="tShut">シャッターを閉める</button></div>
+  </div>
+  <div class="seg" id="mode">
+    <button data-m="ext" class="on">外観</button>
+    <button data-m="2f">2階</button>
+    <button data-m="1f">1階</button>
+  </div>
+  <div class="seg small" id="tools">
+    <button id="tWalk">歩いて見る</button>
+    <button id="tSun">日当たり</button>
+    <button id="tCar">車</button>
+    <button id="tWind">風通し</button>
+    <button id="tFurn">家具</button>
+    <button id="tMore">表示・開閉</button>
+  </div>
+</div>
+<div id="walkUI" class="hidden">
+  <div id="walkTop">
+    <button class="exit" id="walkExit">歩くのをやめる</button>
+    <button data-w="porch">玄関前</button><button data-w="hall">ホール</button><button data-w="dk">DK</button><button data-w="f2">2階</button><button data-w="park">駐車場</button>
+  </div>
+  <div id="cross"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="walkHint">左下のスティックで移動・画面をドラッグで見回す・窓やドアはタップで開閉（閉まったドアは通れません）</div>
+</div>
+<div id="info"><div class="card">
+  <h3>図面の寸法</h3>
+  <ul>
+    <li>建物：間口 8,000 × 奥行 6,000（総2階）</li>
+    <li>基礎 GL+545／1階 2,596／2階 2,600／軒桁高さ 5,741／最高高さ 7,113</li>
+    <li>屋根：切妻 3寸勾配、軒の出 500、ケラバ 300</li>
+    <li>真壁：1階の柱・梁・床はエボニー、2階は木の色。2階は梁を見せた平天井（天井点検口あり）。梁の配置は照明計画図の「想定」の小梁（1m格子）</li>
+    <li>玄関庇：西面の幅いっぱい、出 800</li>
+    <li>和室 +350（1m角の畳 9枚）、玄関 −180、1階下がり天井 FL+2,200</li>
+    <li>西側の駐車場・道路は GL−380、玄関ステップは4段</li>
+  </ul>
+  <h3 style="margin-top:14px">外装仕様（立面図より）</h3>
+  <ul>
+    <li>1階外壁：KMEW ネオロック光セラ18 焼杉調（縦張り）</li>
+    <li>2階外壁：KMEW ネオロック光セラ18 フィオット18</li>
+    <li>中間見切材（1階と2階の境）</li>
+    <li>屋根：ガルバリウム鋼板 縦葺き（東海カラー GL15）</li>
+    <li>破風：ニチハ アウティGL H=210（玄関庇も同じ）</li>
+    <li>軒天：ニチハ 軒天12 無孔板</li>
+    <li>樋：セキスイ アートフェイス MV120（軒樋）／Y60H（竪樋）</li>
+    <li>シャッター付きの窓：1階 縁側・DK、2階 北・西の引違い窓</li>
+  </ul>
+  <h4>外装の色</h4>
+  <ul>
+    <li>1階：エボニー（焼杉調・縦張り）、2階：ナチュラル（フィオット）、屋根・破風・樋：濃いグレー</li>
+  </ul>
+  <h4>その他の前提</h4>
+  <ul>
+    <li>本棚：本棚図（25.05.10）・本棚イメージ図より。棚板の高さは図面の暫定値</li>
+    <li>電気設備：電気配線計画図（25.02.04）より。照明・スイッチ・コンセント・エアコン・換気扇の位置（配線の線は省略）</li>
+    <li>南の隣家：図面がないため、同程度の敷地に一般的な2階建て（間口8.19m×奥行5.46m・軒高6m・4寸勾配の切妻）を北寄りに置いた想定です</li>
+    <li>家具の試し置き：一般的なサイズの家具を置いて、大きさの変更・回転・移動ができます</li>
+    <li>窓・ドア・シャッター・室内の引戸や障子はタップで開け閉めできます（すべり出し窓は外へ押し出し、引違い窓は横にスライド）</li>
+    <li>家具は図面に描かれているもの（キッチン・冷蔵庫・洗濯機・洗面台・浴槽・トイレ）だけ配置</li>
+    <li>方角は図面の上を北として配置（実際は少し傾いています）</li>
+  </ul>
+  <button id="closeInfo">閉じる</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeGeometries, mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------- 基本設定 ----------
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('c').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdfe7ee);
+scene.fog = new THREE.Fog(0xdfe7ee, 45, 95);
+const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.1, 300);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI*0.49;
+controls.minDistance = 3; controls.maxDistance = 60;
+function resetView(){
+  const far = innerWidth < innerHeight ? 1.45 : 1;
+  camera.position.set(-12*far, 9*far, -9*far);
+  controls.target.set(3.2, 2.2, 3);
+  controls.update();
+}
+resetView();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8f9688, 1.2));
+const sun = new THREE.DirectionalLight(0xfff6ea, 1.6);
+sun.position.set(-9, 20, 13);
+sun.target.position.set(3,0,3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+
+const site = new THREE.Group(), g1 = new THREE.Group(), g2 = new THREE.Group(), roof = new THREE.Group();
+const OBST = [], OPEN = [], OB_GROUPS = new Set([g1, g2]);   // 風通し計算用：障害物と開口の記録
+scene.add(site, g1, g2, roof);
+
+// ---------- 高さ（m、設計GL=0） ----------
+const FL1 = 0.545, FL2 = 0.545+2.596, EAVE = FL2+2.600, SLAB = 0.04;   // 2階床は梁現し（床板のみ）
+const ROAD = -0.38;
+const T = 0.15, TI = 0.10, E = 0.075;
+
+// ---------- ヘルパー ----------
+const M = (c,o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.85}, o));
+function canvasTex(w,h,draw){
+  const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=4; return t;
+}
+// 焼杉調（縦張り・木目） 板1枚分 = 幅205mm
+const yakisugiTex = canvasTex(64,512,(x,w,h)=>{
+  x.fillStyle='#2f2723'; x.fillRect(0,0,w,h);   // エボニー
+  for(let i=0;i<34;i++){ x.fillStyle=`rgba(${i%2?18:84},${i%2?13:66},${i%2?11:56},${0.22+Math.random()*0.3})`;
+    const xx=Math.random()*w; x.fillRect(xx,0,0.6+Math.random()*1.8,h); }
+  x.fillStyle='#141110'; x.fillRect(w-4,0,4,h);
+  x.fillStyle='rgba(255,255,255,.06)'; x.fillRect(0,0,2,h);
+});
+// フィオット（細かい石目の平板）
+const fiottoTex = canvasTex(256,256,(x,w,h)=>{
+  x.fillStyle='#d8c8a8'; x.fillRect(0,0,w,h);   // ナチュラル（こて塗り調）
+  for(let i=0;i<260;i++){ const r=8+Math.random()*30, g=Math.random()<.5?230:190; x.fillStyle=`rgba(${g},${g-14},${g-38},.10)`;
+    x.beginPath(); x.ellipse(Math.random()*w,Math.random()*h,r,r*0.45,Math.random()*3,0,7); x.fill(); }
+  for(let i=0;i<1400;i++){ const g=170+Math.random()*60|0; x.fillStyle=`rgba(${g},${g-12},${g-34},.35)`; x.fillRect(Math.random()*w,Math.random()*h,1.4,1.4); }
+});
+// ガルバリウム縦葺き（はぜ間隔 約420mm）
+const roofTex = canvasTex(8,64,(x,w,h)=>{ x.fillStyle='#3d4246'; x.fillRect(0,0,w,h); x.fillStyle='#24282b'; x.fillRect(0,h-5,w,5); x.fillStyle='#5a6065'; x.fillRect(0,h-7,w,2); });
+const gratingTex = canvasTex(64,64,(x,w,h)=>{ x.fillStyle='#d9d6cf'; x.fillRect(0,0,w,h); x.fillStyle='#55585b'; for(let i=0;i<w;i+=8) x.fillRect(i,0,3,h); });
+const tatamiTex = canvasTex(300,300,(x,w,h)=>{
+  // 1m角の畳 3×3（琉球畳風に目の向きを交互）
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    const x0=c*100,y0=r*100; x.fillStyle=(r+c)%2?'#c9c98f':'#bfc285'; x.fillRect(x0,y0,100,100);
+    x.fillStyle='rgba(0,0,0,.07)';
+    for(let k=2;k<100;k+=5) (r+c)%2 ? x.fillRect(x0,y0+k,100,1) : x.fillRect(x0+k,y0,1,100);
+    x.strokeStyle='#8a8c5c'; x.lineWidth=2; x.strokeRect(x0+1,y0+1,98,98);
+  }
+});
+
+function add(g, geo, mat, x, y, z){
+  const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z);
+  m.castShadow = m.receiveShadow = true; g.add(m); return m;
+}
+function box(g, x1,x2, y1,y2, z1,z2, mat){
+  if(OB_GROUPS.has(g)) OBST.push([x1,x2,y1,y2,z1,z2,g]);
+  return add(g, new THREE.BoxGeometry(x2-x1, y2-y1, z2-z1), mat, (x1+x2)/2, (y1+y2)/2, (z1+z2)/2);
+}
+function worldUV(mesh, fn){
+  mesh.updateMatrixWorld(true);
+  const g = mesh.geometry, p = g.attributes.position, uv = g.attributes.uv, v = new THREE.Vector3();
+  for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld); const [a,b]=fn(v); uv.setXY(i,a,b); }
+  uv.needsUpdate = true;
+}
+function slab(g, pts, y0, y1, mat){
+  const s = new THREE.Shape(pts.map(([x,z]) => new THREE.Vector2(x,-z)));
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:y1-y0, bevelEnabled:false}), mat);
+  m.rotation.x = -Math.PI/2; m.position.y = y0;
+  m.castShadow = m.receiveShadow = true; g.add(m); return m;
+}
+
+// ---------- 材質 ----------
+const yakiM   = M(0xffffff,{map:yakisugiTex, roughness:.9});
+const fiottoM = M(0xffffff,{map:fiottoTex});
+const innerM  = M(0xf8f6f1);
+const trimM   = M(0x2e3236,{roughness:.6});          // 見切・破風・樋（色未定→濃グレー）
+const frameM  = M(0x34363a,{roughness:.5});
+const glassM  = M(0x9cc7de,{transparent:true, opacity:.35, roughness:.1, metalness:.1});
+const shutterM= M(0x4a4e52,{roughness:.6});
+const doorM   = M(0x3b2f27);
+const roofM   = M(0xffffff,{map:roofTex, roughness:.55, metalness:.35});
+const soffitM = M(0xd9c4a2);   // 軒天・野地（木目調）
+const foundM  = M(0xb8b6b0);
+const woodM   = M(0xc9a57a);
+// 1階の床・柱・梁はエボニー（焦げ茶）、2階は木の色
+const ebonyTex = canvasTex(256,64,(x,w,h)=>{ x.fillStyle='#3a2a20'; x.fillRect(0,0,w,h);
+  for(let i=0;i<60;i++){ x.fillStyle=`rgba(${Math.random()<.5?20:90},${Math.random()<.5?12:60},${8},${0.15+Math.random()*0.2})`; x.fillRect(0,Math.random()*h,w,0.6+Math.random()*1.4); }
+  x.fillStyle='rgba(0,0,0,.45)'; x.fillRect(0,h-2,w,2); });
+const floor1M = M(0xffffff,{map:ebonyTex, roughness:.55});
+const ebonyM  = M(0x3b2a20,{roughness:.6});
+const wood2M  = M(0x9a7550);
+const tileM   = M(0x8d8983);
+const whiteM  = M(0xf4f4f2,{roughness:.4});
+const darkM   = M(0x222222,{roughness:.4});
+const steelM  = M(0xc3c7ca,{roughness:.3, metalness:.6});
+const vinylM  = M(0xe4e1da);
+const ubM     = M(0xeef2f5,{roughness:.4});
+const tatamiM = M(0xffffff,{map:tatamiTex});
+const gratingM= M(0xffffff,{map:gratingTex, roughness:.5, metalness:.3});
+const slabM   = [innerM,innerM,woodM,innerM,innerM,innerM];
+const yakiUV  = v => [(v.x+v.z)/0.205, v.y/2.6];
+const fiottoUV= v => [(v.x+v.z)/1.2, v.y/1.2];
+
+// 外壁の材質配列（内側の面と上面は白）: 面の順番 +x,-x,+y,-y,+z,-z
+function extMats(outer, inwardIdx){ const a=[outer,outer,innerM,outer,outer,outer]; a[inwardIdx]=innerM; return a; }
+
+// ---------- 開け閉めの仕組み ----------
+// toggle.t は 0=閉 / 1=開（シャッターは 1=閉めた状態）
+const toggles = [];
+function registerToggle(objs, apply, kind, init=0){
+  const T = {t:init, target:init, apply, kind};
+  apply(init);
+  objs.forEach(o => o.traverse(c => { c.userData.toggle = T; }));
+  toggles.push(T); return T;
+}
+const sashFrameM = M(0x2f3134,{roughness:.45});
+function sashGroup(w,h){
+  const s = new THREE.Group(), b = 0.035, dd = 0.03;
+  box(s,0,w,0,b,-dd/2,dd/2,sashFrameM); box(s,0,w,h-b,h,-dd/2,dd/2,sashFrameM);
+  box(s,0,b,0,h,-dd/2,dd/2,sashFrameM); box(s,w-b,w,0,h,-dd/2,dd/2,sashFrameM);
+  const gl = box(s,b,w-b,b,h-b,-0.005,0.005,glassM); gl.castShadow = false;
+  return s;
+}
+// 壁の中の開口に沿ったローカル座標のグループ（x=壁に沿う方向、y=上、z=壁の厚み方向）
+function openingGroup(g, axis, f, a, yb){
+  const G = new THREE.Group();
+  G.position.set(axis==='x'?a:f, yb, axis==='x'?f:a);
+  if(axis==='z') G.rotation.y = -Math.PI/2;
+  g.add(G); return G;
+}
+const toLocal = (axis, s) => axis==='x' ? s : -s;   // 世界座標の向き(±1) → ローカルz
+
+// ---------- 外部の開口（窓・ドア・シャッター） ----------
+function opening(g, axis, f, a, b, yb, yt, o){
+  const W = b-a, H = yt-yb, lo = toLocal(axis, o.out), d = 0.09, fw = 0.04;
+  const G = openingGroup(g, axis, f, a, yb);
+  // 枠
+  box(G,0,W,H-fw,H,-d/2,d/2,frameM); box(G,0,fw,0,H,-d/2,d/2,frameM); box(G,W-fw,W,0,H,-d/2,d/2,frameM);
+  if(o.k!=='door') box(G,0,W,0,fw,-d/2,d/2,frameM);
+  if(o.k==='win2'){ // 引違い窓：室内側の障子が横にスライド
+    const sw = (W-2*fw)/2+0.02, sh = H-2*fw;
+    // 左右の障子をそれぞれタップで開閉（片方を開けると、もう片方は閉じる＝実際の引違いと同じ）
+    const s1 = sashGroup(sw,sh); s1.position.set(fw,fw,lo*0.018); G.add(s1);
+    const s2 = sashGroup(sw,sh); const x0 = W-fw-sw; s2.position.set(x0,fw,-lo*0.018); G.add(s2);
+    o.__T1 = registerToggle([s1], t => { s1.position.x = fw + t*(sw-0.07); }, 'win');   // 左側が開く
+    o.__T  = registerToggle([s2], t => { s2.position.x = x0 - t*(sw-0.07); }, 'win');   // 右側が開く
+    o.__T1.partner = o.__T; o.__T.partner = o.__T1; o.__T1.second = true;
+  } else if(o.k==='win'){ // すべり出し窓：上を軸に外へ押し出す
+    const sw = W-2*fw, sh = H-2*fw;
+    const P = new THREE.Group(); P.position.set(fw,H-fw,0); G.add(P);
+    const s = sashGroup(sw,sh); s.position.set(0,-sh,0); P.add(s);
+    o.__T = registerToggle([P], t => { P.rotation.x = -lo*0.6*t; P.position.z = lo*0.06*t; }, 'win');
+  } else if(o.k==='door'){ // 玄関ドア（外開き）
+    const lw = W-2*fw, lh = H-fw, hb = o.hinge==='b';
+    const P = new THREE.Group(); P.position.set(hb?W-fw:fw, 0, lo*0.01); G.add(P);
+    const L = new THREE.Group(); L.position.x = hb?-lw:0; P.add(L);
+    box(L,0,lw,0,lh,-0.025,0.025,doorM);
+    for(const r of [0.25,0.42,0.59,0.76]) box(L,lw*r-0.006,lw*r+0.006,0.1,lh-0.1,-0.03,0.03,M(0x241c17));
+    box(L,lw*0.5-0.11,lw*0.5+0.11,1.55,1.8,-0.032,0.032,M(0x8fa7b3,{roughness:.2}));
+    const hx = hb?0.1:lw-0.1;
+    box(L,hx-0.015,hx+0.015,0.85,1.25,-0.07,0.07,steelM);
+    o.__T = registerToggle([P], t => { P.rotation.y = (hb?1:-1)*lo*1.4*t; }, 'door');
+  }
+  if(o.ss){ // シャッター（ボックス・ガイドレール・スラット）
+    const zz = (p,q) => lo>0 ? [T/2+p, T/2+q] : [-T/2-q, -T/2-p];
+    const [b1,b2] = zz(0,0.19), [r1,r2] = zz(0,0.07), [c1,c2] = zz(0.02,0.05);
+    const sb = box(G,-0.05,W+0.05,H,H+0.24,b1,b2,shutterM);
+    box(G,-0.05,-0.01,0,H,r1,r2,shutterM); box(G,W+0.01,W+0.05,0,H,r1,r2,shutterM);
+    const C = new THREE.Group(); C.position.set(0,H,0); G.add(C);
+    const cm = box(C,-0.02,W+0.02,-H,0,c1,c2,M(0xffffff,{map:shutterTex, roughness:.6}));
+    worldUV(cm, v => [v.x+v.z, v.y/0.06]);
+    o.__S = registerToggle([C, sb], t => { C.scale.y = Math.max(t,0.001); C.visible = t>0.002; }, 'shutter');
+  }
+}
+// 壁：axis='x' は z=f で x方向に a→b、axis='z' は x=f で z方向に a→b
+function wall(g, axis, f, a, b, y0, h, t, mat, ops=[], uv=null, out=1, shin=null){
+  const seg = (s,e,yb,yt) => {
+    if(e-s<0.005 || yt-yb<0.005) return;
+    const m = axis==='x' ? box(g,s,e,yb,yt,f-t/2,f+t/2,mat) : box(g,f-t/2,f+t/2,yb,yt,s,e,mat);
+    if(uv) worldUV(m,uv);
+  };
+  let cur = a;
+  for(const o of [...ops].sort((p,q)=>p.a-q.a)){
+    seg(cur,o.a,y0,y0+h);
+    seg(o.a,o.b,y0,y0+o.sill);
+    seg(o.a,o.b,y0+o.sill+o.h,y0+h);
+    if(o.k && o.k!=='open') opening(g,axis,f,o.a,o.b,y0+o.sill,y0+o.sill+o.h,Object.assign(o,{out}));
+    if(OB_GROUPS.has(g)) OPEN.push({g, axis, f, t, o});
+    if(o.door) intDoor(g,axis,f,o.a,o.b,y0+Math.max(o.sill,0),o.h,o.door);
+    cur = o.b;
+  }
+  seg(cur,b,y0,y0+h);
+  // 真壁：外壁は室内側だけ、間仕切りは両側に柱・横架材を見せる
+  const sh = shin || (uv ? 'in' : 'both');
+  if(sh!=='none') shinkabe(g, axis, f, a, b, y0, h, t, ops, sh==='in' ? -out : 0);
+}
+const postM = M(0xbf9466,{roughness:.7});
+const CEIL2 = 2.55;   // 2階の天井高（照明計画図の天井点検口より、梁を見せた平天井）
+function shinkabe(g, axis, f, a, b, y0, h, t, ops, inward){
+  const P = 0.105, pr = 0.015;
+  const dr = inward===0 ? [-t/2-pr, t/2+pr] : (inward>0 ? [t/2-0.03, t/2+pr] : [-t/2-pr, -t/2+0.03]);
+  const B = (s,e,y1,y2) => { const m = y0 < FL2-0.5 ? ebonyM : postM; /* 壁の階で判定（1階の梁・鴨居もエボニー） */ return axis==='x' ? box(g,s,e,y1,y2,f+dr[0],f+dr[1],m) : box(g,f+dr[0],f+dr[1],y1,y2,s,e,m); };
+  const top = y0 < FL2-0.5 ? Math.min(y0+h, FL2-SLAB) : Math.min(y0+h, FL2+CEIL2);
+  const pm = y0 < FL2-0.5 ? ebonyM : postM;
+  const lim1 = inward ? Math.max(a, E) : a, lim2 = inward ? Math.min(b, (axis==='x'?8:6)-E) : b;
+  const cs = [];
+  for(let c=Math.ceil(lim1-0.001); c<=Math.floor(lim2+0.001); c++) cs.push({c});
+  if(!inward){ cs.push({c:a}); cs.push({c:b}); }
+  for(const o of ops) if(o.k==='open'){ cs.push({c:o.a, side:-1}); cs.push({c:o.b, side:1}); }
+  const done = [];
+  for(const {c,side} of cs){
+    if(!side && ops.some(o => c > o.a-0.06 && c < o.b+0.06)) continue;
+    let c1 = c-P/2, c2 = c+P/2;
+    if(side===-1){ c1 = c-P; c2 = c; } else if(side===1){ c1 = c; c2 = c+P; }
+    if(c1 < lim1){ c1 = lim1; c2 = lim1+P; } if(c2 > lim2){ c2 = lim2; c1 = lim2-P; }
+    if(done.some(d => Math.abs(d-c1) < 0.05)) continue; done.push(c1);
+    B(c1,c2,y0,top);
+  }
+  B(lim1,lim2,top-0.12,top);
+  for(const o of ops){
+    const ht = y0+o.sill+o.h;
+    if(ht < top-0.13) B(o.a,o.b,ht,ht+0.05);
+    if(o.k && o.k!=='open' && o.k!=='door' && o.sill>0.06) B(o.a-0.03,o.b+0.03,y0+o.sill-0.04,y0+o.sill);
+  }
+}
+// ---------- 室内の建具 ----------
+const ddoorM = M(0xd9c4a3), fusumaM = M(0xe8dfc8);
+const panelDoorTex = canvasTex(128,256,(x,w,h)=>{ x.fillStyle='#f3f1ec'; x.fillRect(0,0,w,h);
+  x.strokeStyle='#c9c4ba'; x.lineWidth=3;
+  for(const [px,py,pw,ph] of [[18,16,40,62],[70,16,40,62],[18,92,40,80],[70,92,40,80],[18,186,40,56],[70,186,40,56]]){ x.strokeRect(px,py,pw,ph); x.strokeStyle='#ffffff'; x.strokeRect(px+3,py+3,pw-6,ph-6); x.strokeStyle='#c9c4ba'; } });
+panelDoorTex.wrapS = panelDoorTex.wrapT = THREE.ClampToEdgeWrapping;
+const panelDoorM = M(0xffffff,{map:panelDoorTex, roughness:.5});
+const shojiTex = canvasTex(64,128,(x,w,h)=>{ x.fillStyle='#f6f3ea'; x.fillRect(0,0,w,h); x.fillStyle='#b99c74';
+  for(let i=0;i<=w;i+=16) x.fillRect(Math.min(i,w-3),0,3,h); for(let j=0;j<=h;j+=21) x.fillRect(0,Math.min(j,h-3),w,3); });
+const shojiM = M(0xffffff,{map:shojiTex});
+function intDoor(g, axis, f, a, b, yb, h, o){
+  const W = b-a, G = openingGroup(g, axis, f, a, yb), th = 0.035;
+  if(o.type==='slide'){ // 片引戸：壁の片側に沿ってスライド
+    const z = toLocal(axis,o.side)*(TI/2+0.025);
+    const P = new THREE.Group(); G.add(P);
+    box(P,-0.02,W+0.02,0,h-0.01,z-th/2,z+th/2,o.mat||ddoorM);
+    const hx = o.dir>0 ? 0.08 : W-0.08;
+    box(P,hx-0.012,hx+0.012,0.8,1.05,z-th/2-0.01,z+th/2+0.01,steelM);
+    o.__T = registerToggle([P], t => { P.position.x = o.dir*(W-0.12)*t; }, 'door');
+  } else if(o.type==='slide4'){ // 4枚引違い（中の2枚が左右に開く）
+    const pw = W/4+0.015, mat = o.mat||fusumaM, P = [];
+    for(let i=0;i<4;i++){ const p=new THREE.Group(); G.add(p); const zz = (i===1||i===2) ? [0.0,0.03] : [-0.03,0.0];
+      box(p,0,pw,0,h-0.01,zz[0],zz[1],mat); p.position.x = i*(W-pw)/3; P.push(p); }
+    const x1 = (W-pw)/3, x2 = 2*(W-pw)/3;
+    o.__T = registerToggle(P, t => { P[1].position.x = x1 - t*(x1-0.02); P[2].position.x = x2 + t*((W-pw)-x2-0.02); }, 'door');
+  } else if(o.type==='slide2'){ // 引違い（障子・襖）
+    const pw = W/2+0.02, mat = o.mat||fusumaM;
+    const p1 = new THREE.Group(), p2 = new THREE.Group(); G.add(p1,p2);
+    box(p1,0,pw,0,h-0.01,-0.03,0.0,mat); box(p2,0,pw,0,h-0.01,0.0,0.03,mat);
+    const x0 = W-pw; p2.position.x = x0;
+    o.__T = registerToggle([p1,p2], t => { p2.position.x = x0 - t*(pw-0.06); }, 'door');
+  } else { // 開き戸
+    const lw = W-0.02, hb = o.hinge==='b', sw = toLocal(axis,o.swing);
+    const P = new THREE.Group(); P.position.set(hb?W-0.01:0.01,0,0); G.add(P);
+    const L = new THREE.Group(); L.position.x = hb?-lw:0; P.add(L);
+    box(L,0,lw,0,h-0.01,-th/2,th/2,o.mat||ddoorM);
+    const hx = hb?0.08:lw-0.08; box(L,hx-0.012,hx+0.012,0.95,1.0,-0.05,0.05,steelM);
+    o.__T = registerToggle([P], t => { P.rotation.y = (hb?1:-1)*sw*1.4*t; }, 'door');
+  }
+}
+const shutterTex = canvasTex(8,32,(x,w,h)=>{ x.fillStyle='#5b6065'; x.fillRect(0,0,w,h); x.fillStyle='#3d4145'; x.fillRect(0,h-4,w,4); });
+
+// ---------- 敷地・外構（外構図 S=1:50 より） ----------
+box(site,-30,40,-0.47,-0.42,-30,40, M(0xc7ccbc));
+const roadM = M(0x7c8085,{roughness:.95});
+const SITE_NW = [[-0.5,-0.645],[-3.37,2.16]];
+slab(site, [[-14,-9],[22,-9],[22,-0.645],...SITE_NW,[-3.37,20],[-14,20]], -0.42, ROAD, roadM);
+box(site,-14,22,ROAD,ROAD+0.004,-4.6,-4.48, whiteM); box(site,-8.5,-8.38,ROAD,ROAD+0.004,-9,20, whiteM);
+// 敷地：北・東・南は GL、西側（駐車場・アプローチ）は道路と同じ GL−380
+const baseM = M(0xd2ccbe,{roughness:1});
+slab(site, [[-E,-0.645],[8.8,-0.645],[8.8,6.6],[-E,6.6]], -0.42, 0, baseM);
+slab(site, [[-0.5,-0.645],[-E,-0.645],[-E,6.6],[-3.37,6.6],[-3.37,2.16]], -0.42, ROAD+0.005, M(0xb9aa93,{roughness:1}));
+box(site,-E,8.68,0,0.006,-0.645,-E,M(0xdedbd3,{roughness:1}));            // 北：化粧砂利
+box(site,8+E,8.68,0,0.006,0.04,6.55,M(0xc8b48e,{roughness:1}));           // 東：真砂土
+box(site,-E,8+E,0,0.006,6+E,6.55,M(0xa8a7a2,{roughness:1}));              // 南：砕石
+// 駐車スペース（土間コンクリート・伸縮目地）
+const parkM = M(0xc6c4be,{roughness:.9});
+slab(site, [[-3.37,2.16],[-1.51,0.44],[-1.25,0.62],[-1.06,1.05],[-1.06,6.55],[-3.37,6.55]], ROAD, ROAD+0.025, parkM);
+box(site,-3.37,-1.06,ROAD+0.025,ROAD+0.029,2.17,2.21,M(0x999690)); box(site,-3.37,-1.06,ROAD+0.025,ROAD+0.029,4.28,4.32,M(0x999690));
+// 玄関ポーチ・ステップ（4段上がり・モルタル左官、ポーチ奥行1600）
+const mortarM = M(0xa9a7a1,{roughness:.95});
+const rs = (0.35-ROAD)/4;
+box(site,-1.06,-E,ROAD,0.35,4.46,6.02,mortarM);
+[[1,3.53,3.85],[2,3.85,4.15],[3,4.15,4.46]].forEach(([k,z1,z2])=>box(site,-1.06,-E,ROAD,ROAD+k*rs,z1,z2,mortarM));
+// 手摺（ステップ西側〜ポーチ）
+box(site,-1.13,-1.09,ROAD,ROAD+0.9,3.55,3.59,frameM); box(site,-1.13,-1.09,0.35,1.25,4.5,4.54,frameM); box(site,-1.13,-1.09,0.35,1.25,5.98,6.02,frameM);
+const rail = add(site,new THREE.BoxGeometry(0.04,0.04,1.15),frameM,-1.11,0.86,4.03); rail.rotation.x = -0.6;
+box(site,-1.13,-1.09,1.23,1.27,4.5,6.02,frameM);
+// 飛び石（φ400）・築山・アオダモ
+const stoneM = M(0x6f6d68);
+[[-0.82,1.42],[-0.38,1.92],[-0.80,2.47],[-0.38,3.06]].forEach(([x,z])=>add(site,new THREE.CylinderGeometry(0.2,0.2,0.04,20),stoneM,x,ROAD+0.025,z));
+add(site,new THREE.SphereGeometry(0.62,20,10,0,Math.PI*2,0,Math.PI/2),M(0x8b8a80),-0.4,ROAD,0.3).scale.set(0.55,0.3,1.15);
+[[-0.6,0.0],[-0.3,0.65],[-0.55,0.85]].forEach(([x,z])=>add(site,new THREE.IcosahedronGeometry(0.1,0),M(0x77746c),x,ROAD+0.12,z));
+function tree(x,y0,z,h){
+  add(site,new THREE.CylinderGeometry(0.035,0.05,h*0.6,8),M(0x6b5a48),x,y0+h*0.3,z);
+  const leaf = M(0x6f8f4e,{roughness:.9});
+  [[0,h*0.72,0,0.55],[0.25,h*0.62,0.1,0.4],[-0.2,h*0.66,-0.15,0.42],[0.05,h*0.88,0.05,0.38]].forEach(([dx,y,dz,r])=>add(site,new THREE.IcosahedronGeometry(r,1),leaf,x+dx,y0+y,z+dz));
+}
+tree(-0.48,ROAD,0.78,2.8);
+// 機能門柱（W150/D75/H1500）・宅配ポスト（W420/D400/H970）・立水栓・給湯器・ガスメーター
+box(site,-0.26,-0.185,ROAD,ROAD+1.5,-0.25,-0.10,M(0x55595d));
+box(site,-0.58,-0.17,ROAD,ROAD+0.97,-0.03,0.39,M(0x6c7175));
+box(site,0.63,0.69,0,0.9,-0.28,-0.22,M(0x8a8f93)); box(site,0.52,0.8,0,0.06,-0.4,-0.1,M(0x9a9892));
+box(site,7.2,7.83,0.3,1.05,6+E,6.32,whiteM);
+box(site,0.84,0.97,0.55,0.9,6+E,6.2,M(0xd8d8d0));
+// ブロック塀（CB 2段）
+const cbM = M(0xb4b1aa);
+box(site,8.68,8.8,-0.42,0.4,-0.645,6.6,cbM);                 // 東
+box(site,-3.37,8.8,-0.42,0.4,6.55,6.65,cbM);                 // 南（駐車場の端から）
+box(site,8+E,8.68,-0.42,0.4,-0.02,0.06,cbM);                 // 北東の仕切り
+// 方位
+const arrow = new THREE.Shape([new THREE.Vector2(0,1.1),new THREE.Vector2(0.35,0),new THREE.Vector2(0,0.25),new THREE.Vector2(-0.35,0)]);
+const am = new THREE.Mesh(new THREE.ShapeGeometry(arrow), M(0xc0392b)); am.rotation.x=-Math.PI/2; am.position.set(10.2,0.01,-0.3); site.add(am);
+
+// ---------- 1階 ----------
+// 基礎（西面は GL−380 まで見える。玄関部分は −180 下げ）
+box(g1,-E,8+E,ROAD,FL1,-E,4.35,foundM);
+box(g1,1,8+E,ROAD,FL1,4.35,6+E,foundM);
+box(g1,-E,1,ROAD,0.365,4.35,6+E,foundM);
+// 土台水切
+box(g1,-E-0.025,8+E+0.025,FL1-0.01,FL1+0.02,-E-0.025,-E+0.001,trimM);
+box(g1,-E-0.025,8+E+0.025,FL1-0.01,FL1+0.02,6+E-0.001,6+E+0.025,trimM);
+box(g1,-E-0.025,-E+0.001,FL1-0.01,FL1+0.02,-E,6+E,trimM);
+box(g1,8+E-0.001,8+E+0.025,FL1-0.01,FL1+0.02,-E,6+E,trimM);
+// 床仕上げ
+box(g1,0,8,FL1,FL1+0.01,0,4.35,floor1M);
+box(g1,1,8,FL1,FL1+0.01,4.35,6,floor1M);
+box(g1,4,6.16,FL1+0.01,FL1+0.012,4,6,vinylM);
+box(g1,6.16,8,FL1+0.01,FL1+0.012,4,6,ubM);
+box(g1,2,3.5,FL1+0.01,FL1+0.012,5,6,vinylM);
+box(g1,0,1,0.365,0.375,4.35,6,tileM);
+// 和室 +350（1m角の畳 9枚）
+box(g1,1,4,FL1,FL1+0.35,0,3,[ebonyM,ebonyM,tatamiM,ebonyM,ebonyM,ebonyM]);
+// 外壁 1階（焼杉調）
+const H1 = FL2-FL1;
+wall(g1,'x',0,-E,8+E,FL1,H1,T,extMats(yakiM,4),[
+  {a:2.09,b:2.94,sill:0.37,h:0.77,k:'win'},
+  {a:4.04,b:5.95,sill:0.97,h:1.17,k:'win2',ss:true}], yakiUV, -1);
+wall(g1,'x',6,-E,8+E,FL1,H1,T,extMats(yakiM,5),[
+  {a:4.13,b:4.93,sill:1.626,h:0.37,k:'win'}], yakiUV, 1);
+wall(g1,'z',0,E,6-E,FL1,H1,T,extMats(yakiM,0),[
+  {a:1.05,b:2.97,sill:0,h:2.07,k:'win2',ss:true},
+  {a:4.99,b:5.93,sill:-0.18,h:2.33,k:'door',hinge:'b'}], yakiUV, -1);
+wall(g1,'z',8,E,6-E,FL1,H1,T,extMats(yakiM,1),[
+  {a:2.10,b:2.88,sill:1.626,h:0.37,k:'win'}], yakiUV, 1);
+// 中間見切材（帯）
+for(const [x1,x2,z1,z2] of [[-E-0.03,8+E+0.03,-E-0.03,-E],[-E-0.03,8+E+0.03,6+E,6+E+0.03],[-E-0.03,-E,-E,6+E],[8+E,8+E+0.03,-E,6+E]])
+  box(g1,x1,x2,FL2-0.07,FL2-0.02,z1,z2,trimM);
+// 北面1階の換気フード
+box(g1,0.48,0.71,FL1+1.47,FL1+1.87,-E-0.07,-E,whiteM);
+// 間仕切り・建具 1階
+const HI1 = H1 - SLAB;
+wall(g1,'z',1,0,4,FL1,HI1,TI,innerM,[{a:1.0,b:3.0,sill:0.35,h:1.8,k:'open',door:{type:'slide2',mat:shojiM}}]);
+// 和室とDKの間：敷居・鴨居（幅120）の4枚引違い
+wall(g1,'z',4,0,3,FL1,HI1,0.12,innerM,[{a:0.06,b:2.94,sill:0.35,h:1.8,k:'open',door:{type:'slide4',mat:fusumaM}}]);
+wall(g1,'x',3,1,4,FL1,HI1,TI,innerM);
+wall(g1,'x',4,1,2.0,FL1,HI1,TI,innerM);   // 階段南側：x2.0〜3.19 は手すり子の手すり（展開図 D-D'）
+wall(g1,'z',4,4,6,FL1,HI1,TI,innerM);
+wall(g1,'x',4,4,6.16,FL1,HI1,TI,innerM,[{a:4.06,b:4.93,sill:0,h:2.2,k:'open',door:{type:'slide',dir:1,side:1,mat:panelDoorM}}]);
+wall(g1,'x',4,6.16,8,FL1,HI1,TI,innerM);
+wall(g1,'z',6.16,4,6,FL1,HI1,TI,innerM,[{a:4.06,b:4.97,sill:0,h:2.0,k:'open',door:{type:'swing',hinge:'a',swing:1,mat:M(0xe8eef2)}}]);
+wall(g1,'z',2,5,6,FL1,HI1,TI,innerM);
+// WC：片引戸（ホール側・左へ）。東端 x3.5〜4.0 は設置スペース（収納棚）
+wall(g1,'x',5,2,4,FL1,HI1,TI,innerM,[{a:2.77,b:3.45,sill:0,h:2.0,k:'open',door:{type:'slide',dir:-1,side:1,mat:panelDoorM}}]);
+box(g1,3.5,3.95,FL1+1.22,FL1+1.239,5.05,5.95,ebonyM);
+box(g1,3.5,3.95,FL1+0.6,FL1+0.618,5.05,5.95,ebonyM);
+box(g1,3.5,3.95,FL1+1.8,FL1+1.818,5.05,5.95,ebonyM);
+box(g1,3.48,3.52,FL1,FL1+2.4,5.05,5.1,ebonyM); box(g1,3.48,3.52,FL1,FL1+2.4,5.9,5.95,ebonyM);
+// コンロ横の袖壁、棚設置スペースの壁
+box(g1,5.98,6.08,FL1,FL1+HI1,E,1.0,innerM);
+wall(g1,'x',1.0,7.56,8,FL1,HI1,TI,innerM);
+[0.5,1.0,1.5,2.0].forEach(hh=>box(g1,7.6,7.93,FL1+hh,FL1+hh+0.02,0.1,0.95,ebonyM));
+// 下がり天井（縁側〜玄関の上、FL+2200）
+box(g1,0.05,0.95,FL1+2.2,FL2-SLAB,2.62,4.35,innerM);
+// 階段（東の UP から西へ直進、14段で2階の西端へ）
+const R = (FL2-FL1)/13, run = (3.19-1.0)/12;
+// スケルトン階段（蹴込板なし）：両側のささら桁に厚さ40の踏板を渡す
+for(let i=0;i<12;i++) box(g1,3.19-(i+1)*run-0.015,3.19-i*run+0.015,FL1+(i+1)*R-0.04,FL1+(i+1)*R,3.09,3.91,ebonyM);
+{ const sl = Math.atan(R/run), x1 = 3.19+run*0.6, x2 = 1.0, yA = FL1+R+(3.19-x1)/run*R-0.13, yB = FL1+R+(3.19-x2)/run*R-0.13;
+  const len = Math.hypot(x1-x2, yB-yA);
+  for(const zc of [3.07, 3.93]){ const m = add(g1,new THREE.BoxGeometry(len,0.24,0.04),ebonyM,(x1+x2)/2,(yA+yB)/2,zc); m.rotation.z = -sl; }
+  box(g1,0.97,1.03,FL2-SLAB-0.2,FL2-SLAB,3.05,3.95,ebonyM); }   // 上端の受け梁
+// 階段の手すり（展開図 C-C'・D-D'）：南側 x2.0〜3.19 は手すり子、上り口に親柱、北の壁に手すり
+{
+  const railM = ebonyM, balM = M(0xf2efe8);
+  const treadTop = xx => { const i = Math.min(11, Math.max(0, Math.floor((3.19-xx)/run))); return FL1+(i+1)*R; };
+  const railY = xx => FL1 + R + 0.85 + (3.19-xx)/run*R;
+  const slope = Math.atan(R/run);
+  const rail = (x1, x2, z, mat, t) => { const xm = (x1+x2)/2, len = (x2-x1)/Math.cos(slope);
+    const m = add(g1,new THREE.BoxGeometry(len,t,t),mat,xm,railY(xm),z); m.rotation.z = -slope; };
+  rail(2.0, 3.15, 3.93, railM, 0.05);                                            // 南側の笠木
+  for(let xx=2.06; xx<3.12; xx+=0.11) box(g1,xx-0.015,xx+0.015,FL1+R+(3.19-xx)/run*R+0.03,railY(xx)-0.02,3.915,3.945,balM);  // 手すり子（ささら桁の上に立てる）
+  box(g1,3.10,3.21,FL1,FL1+1.23,3.93,4.04,railM);                                 // 親柱
+  box(g1,3.08,3.23,FL1+1.23,FL1+1.27,3.91,4.06,railM);
+  rail(1.05, 3.15, 3.10, railM, 0.04);                                            // 北の壁の手すり
+}
+// ユニットバスの天井（H2200）
+box(g1,6.22,7.95,FL1+2.2,FL1+2.22,4.06,5.94,ubM);
+// キッチン
+box(g1,5.66,6.05,FL1,FL1+0.935,1.05,2.55,ebonyM);   // 造作カウンター（B-B'展開図：高さ935）
+box(g1,6.0,6.1,FL1,FL1+0.935,2.55,2.66,ebonyM);
+// 浴室・洗面・WC
+
+// 1階天井：2階の床梁を現しに（1階照明計画図の小梁＝1m格子。階段の吹抜 x1〜3.2/z3〜4 は避ける）
+const ceil1 = new THREE.Group(); scene.add(ceil1);
+{
+  const y1 = FL2-SLAB-0.15, y2 = FL2-SLAB;
+  for(const zb of [1,2,5]) box(ceil1,E,8-E,y1,y2,zb-0.0525,zb+0.0525,ebonyM);
+  for(const xb of [1,2,3,4,5,6,7]){
+    const segs = (xb>=1 && xb<=3) ? [[E,3.0],[4.0,6-E]] : [[E,6-E]];
+    for(const [z1,z2] of segs) box(ceil1,xb-0.0525,xb+0.0525,y1,y2,z1,z2,ebonyM);
+  }
+}
+
+// ---------- 2階 ----------
+// 床（外壁の内側まで。階段の吹抜 x1.0〜3.03、その東はグレーチング）
+const I0 = E, IX = 8-E, IZ = 6-E;
+box(g2,I0,IX,FL2-SLAB,FL2,I0,3.0,slabM);
+box(g2,I0,IX,FL2-SLAB,FL2,4.0,IZ,slabM);
+box(g2,I0,1.0,FL2-SLAB,FL2,3.0,4.0,slabM);
+box(g2,3.0,IX,FL2-SLAB,FL2,3.0,4.0,slabM);
+// 外壁 2階（フィオット）
+const H2 = EAVE-FL2;
+wall(g2,'x',0,-E,8+E,FL2,H2,T,extMats(fiottoM,4),[
+  {a:1.02,b:2.94,sill:0.98,h:1.17,k:'win2',ss:true},
+  {a:6.12,b:6.90,sill:1.37,h:0.77,k:'win'}], fiottoUV, -1);
+wall(g2,'x',6,-E,8+E,FL2,H2,T,extMats(fiottoM,5),[
+  {a:4.13,b:4.93,sill:1.77,h:0.37,k:'win'}], fiottoUV, 1);
+wall(g2,'z',0,E,6-E,FL2,H2,T,extMats(fiottoM,0),[
+  {a:1.05,b:2.97,sill:0.98,h:1.17,k:'win2',ss:true},
+  {a:4.1,b:4.88,sill:1.37,h:0.77,k:'win'}], fiottoUV, -1);
+wall(g2,'z',8,E,6-E,FL2,H2,T,extMats(fiottoM,1),[
+  {a:2.10,b:2.87,sill:1.37,h:0.77,k:'win'}], fiottoUV, 1);
+// 北面2階の換気フード
+box(g2,0.45,0.88,FL2+1.86,FL2+2.09,-E-0.06,-E,whiteM);
+// 間仕切り・建具 2階
+const HI2 = CEIL2;   // 2階の間仕切りは天井まで
+// 主寝室：西の壁にドア（南端吊り・寝室側へ開く）、南の壁 x5〜6、x6〜7 はWICへ開放
+wall(g2,'z',5,0,4.54,FL2,HI2,TI,innerM,[{a:3.05,b:3.94,sill:0,h:2.0,k:'open',door:{type:'swing',hinge:'b',swing:1}}]);
+wall(g2,'x',4,5,6.04,FL2,HI2,TI,innerM);
+// 通路（x4〜5）・WIC・収納・WC
+wall(g2,'z',4,3.0,4.54,FL2,HI2,TI,innerM);
+wall(g2,'z',4,5.4,6,FL2,HI2,TI,innerM);
+wall(g2,'z',5,5.4,6,FL2,HI2,TI,innerM);
+wall(g2,'z',7,4,4.54,FL2,HI2,TI,innerM);
+wall(g2,'z',7,4.54,6,FL2,HI2,TI,innerM,[{a:4.56,b:5.4,sill:0,h:2.0,k:'open',door:{type:'slide',dir:1,side:1,mat:panelDoorM}}]);
+wall(g2,'x',4.54,7,8,FL2,HI2,TI,innerM);
+// 階段室（吹抜の北・南・東を壁で囲う）
+wall(g2,'x',3.0,1.0,3.0,FL2,HI2,TI,innerM);
+wall(g2,'x',4.0,1.0,3.0,FL2,HI2,TI,innerM);
+wall(g2,'z',3.0,3.0,4.0,FL2,HI2,TI,innerM);
+wall(g2,'x',3.5,3.0,4.0,FL2,HI2,TI,innerM);
+// 造作カウンター（2か所）
+box(g2,3.05,3.95,FL2,FL2+0.78,3.56,4.0,woodM);   // 造作カウンター（本棚図より高さ約780）
+box(g2,4.05,4.95,FL2+0.68,FL2+0.72,5.45,6-E,woodM);
+// 棚＋ハンガーパイプ（WIC）、収納スペース
+function shelfPipe(x1,x2,z1,z2){
+  box(g2,x1,x2,FL2+1.8,FL2+1.82,z1,z2,woodM);
+  const alongX = (x2-x1) > (z2-z1);
+  const pc = alongX ? (z1+z2)/2 : (x1+x2)/2;
+  alongX ? box(g2,x1,x2,FL2+1.68,FL2+1.705,pc-0.0125,pc+0.0125,steelM) : box(g2,pc-0.0125,pc+0.0125,FL2+1.68,FL2+1.705,z1,z2,steelM);
+}
+shelfPipe(5.06,5.95,4.05,4.45); shelfPipe(5.06,6.95,5.45,6-E); shelfPipe(7.05,8-E,4.05,4.5);
+// 家具設置スペース（床に破線で表示）
+const dashM = M(0x7d6a52);
+function dashRect(x1,x2,z1,z2){
+  const seg=(a,b,f,ax)=>{ for(let p=a;p<b;p+=0.16){ const q=Math.min(p+0.09,b); ax==='x'?box(g2,p,q,FL2,FL2+0.004,f-0.008,f+0.008,dashM):box(g2,f-0.008,f+0.008,FL2,FL2+0.004,p,q,dashM);} };
+  seg(x1,x2,z1,'x'); seg(x1,x2,z2,'x'); seg(z1,z2,x1,'z'); seg(z1,z2,x2,'z');
+}
+dashRect(3.05,3.95,3.05,3.45);
+dashRect(1.05,2.0,4.05,4.4); dashRect(2.0,2.96,4.05,4.4);
+dashRect(1.05,2.0,5.59,5.92); dashRect(2.0,2.99,5.59,5.92); dashRect(2.99,3.94,5.59,5.92);
+// 2階トイレ（タンクは南の壁側）
+// 玄関庇（西面いっぱい・出800・ガルバリウム・破風H210）
+{
+  const out=0.8, yw=FL2+0.37, slope=0.3, th=Math.atan(slope), len=out/Math.cos(th)+0.02;
+  const z1=-E-0.05, z2=6+E+0.05;
+  const m=add(g2,new THREE.BoxGeometry(len,0.06,z2-z1),[trimM,trimM,roofM,soffitM,trimM,trimM],-E-out/2,yw-slope*out/2,(z1+z2)/2);
+  m.rotation.z = th; worldUV(m, v=>[v.x, v.z/0.42]);
+  box(g2,-E-out-0.03,-E-out,yw-slope*out-0.2,yw-slope*out+0.03,z1,z2,trimM);
+  box(g2,-E-out-0.15,-E-out-0.03,yw-slope*out-0.2,yw-slope*out-0.1,z1,z2,trimM);
+  box(g2,-E-0.02,-E,yw-0.03,yw+0.03,z1,z2,trimM);
+}
+
+// ---------- 屋根（切妻 3/10・ガルバリウム縦葺き） ----------
+const th = Math.atan(0.3), RT = 0.12, runR = 4.5/Math.cos(th)+0.02;
+const yTop = x => 5.89+0.3*x;
+for(const s of [1,-1]){
+  const cx = s>0 ? 1.75 : 6.25, nx = -s*Math.sin(th), ny = Math.cos(th);
+  const m = add(roof,new THREE.BoxGeometry(runR,RT,6.6),[trimM,trimM,roofM,soffitM,trimM,trimM],
+    cx - nx*RT/2, yTop(1.75)-ny*RT/2, 3);
+  m.rotation.z = s*th;
+  worldUV(m, v=>[v.x, v.z/0.42]);
+  // 破風（H210・妻側の両端）
+  for(const zf of [-0.315,6.315]){
+    const b = add(roof,new THREE.BoxGeometry(runR,0.21,0.03),trimM, cx - nx*0.095, yTop(1.75)-ny*0.095+0.01, zf);
+    b.rotation.z = s*th;
+  }
+  // 鼻隠し・軒樋・竪樋
+  const xe = s>0 ? -0.5 : 8.5, dir = s>0 ? -1 : 1;
+  box(roof, Math.min(xe,xe+dir*0.03), Math.max(xe,xe+dir*0.03), yTop(-0.5)-0.21, yTop(-0.5)+0.01, -0.3, 6.3, trimM);
+  box(roof, Math.min(xe+dir*0.03,xe+dir*0.15), Math.max(xe+dir*0.03,xe+dir*0.15), yTop(-0.5)-0.2, yTop(-0.5)-0.1, -0.3, 6.3, trimM);
+  // 竪樋：西側は北・南面の角から240、東側は東面の角
+  const xg = xe+dir*0.09;
+  const downs = s>0 ? [[0.24,-E-0.05],[0.24,6+E+0.05]] : [[8+E+0.05,0.1],[8+E+0.05,5.9]];
+  for(const [xd,zd] of downs){
+    box(g2,xd-0.03,xd+0.03,0.05,EAVE-0.15,zd-0.03,zd+0.03,trimM);
+    box(roof,Math.min(xg,xd)-0.03,Math.max(xg,xd)+0.03,EAVE-0.2,EAVE-0.14,zd-0.03,zd+0.03,trimM);
+  }
+}
+box(roof,3.85,4.15,yTop(4)-0.02,yTop(4)+0.07,-0.32,6.32,trimM);
+// 2階天井：梁を見せた平天井（2階照明計画図の小梁＝1m格子）と天井点検口
+const ceil2 = new THREE.Group(); scene.add(ceil2);
+{
+  const yc = FL2+CEIL2;
+  box(ceil2,E,8-E,yc,yc+0.02,E,6-E,M(0xd9c09a,{roughness:.8}));
+  for(const xb of [1,2,3,4,5,6,7]) box(ceil2,xb-0.0525,xb+0.0525,yc-0.15,yc,E,6-E,postM);
+  for(const zb of [1,2,3,4,5]) box(ceil2,E,8-E,yc-0.15,yc,zb-0.0525,zb+0.0525,postM);
+  box(ceil2,4.2,4.65,yc-0.005,yc,2.2,2.65,M(0xe9e2d2)); // 天井点検口
+  for(const [a,b,c,d] of [[4.2,4.65,2.2,2.22],[4.2,4.65,2.63,2.65],[4.2,4.22,2.2,2.65],[4.63,4.65,2.2,2.65]]) box(ceil2,a,b,yc-0.01,yc,c,d,M(0x9a8a70));
+}
+// 小屋組（天井裏）：棟木・母屋・垂木・小屋梁・小屋束
+{
+  const und = x => yTop(x<=4?x:8-x) - RT/Math.cos(th);
+  box(roof,3.94,4.06,und(4)-0.24,und(4)-0.005,E,6-E,postM);
+  for(const xp of [1,3,5,7]) box(roof,xp-0.0525,xp+0.0525,und(xp)-0.12,und(xp)-0.005,E,6-E,postM);
+  for(const zb of [2,4]) box(roof,E,8-E,EAVE-0.24,EAVE,zb-0.06,zb+0.06,postM);
+  for(const zb of [E+0.06,2,4,6-E-0.06]) for(const xp of [1,3,4,5,7])
+    box(roof,xp-0.045,xp+0.045,EAVE,und(xp)-(xp===4?0.24:0.12),zb-0.045,zb+0.045,postM);
+  for(const s of [1,-1]){
+    const nx = -s*Math.sin(th), ny = Math.cos(th), cx = s>0 ? 2 : 6, len = 4/Math.cos(th)-0.12;
+    for(let z=0.3; z<5.8; z+=0.455){
+      const m = add(roof,new THREE.BoxGeometry(len,0.089,0.038),postM, cx - nx*0.046, und(cx)-ny*0.046, z);
+      m.rotation.z = s*th;
+    }
+  }
+}
+// 軒先の面戸（壁の上端と屋根の間をふさぐ）
+box(roof,-E,E,EAVE,EAVE+0.06,-E,6+E,innerM); box(roof,8-E,8+E,EAVE,EAVE+0.06,-E,6+E,innerM);
+// 妻壁（三角部分・フィオット）
+const gs = new THREE.Shape([new THREE.Vector2(-E,0),new THREE.Vector2(8+E,0),new THREE.Vector2(4,yTop(4)-RT-EAVE)]);
+for(const zf of [0,6]){
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gs,{depth:T,bevelEnabled:false}), fiottoM);
+  m.position.set(0,EAVE,zf-T/2); m.castShadow = m.receiveShadow = true; roof.add(m);
+  worldUV(m, fiottoUV);
+}
+
+// ---------- 本棚（本棚図 S=1:50・本棚イメージ図より） ----------
+// 幅1000のユニット（2列）× 高さ2000。下部0.8mまでは奥行400、上部は奥行250。棚板の高さは図面の暫定値
+{
+  const shelfM = M(0xd8c09a,{roughness:.7});
+  const boards = [0, 0.30, 0.57, 0.84, 1.21, 1.48, 1.75, 1.98];
+  const t = 0.02;
+  // wallSide: 壁のある側（+1: z が大きい側に壁、-1: z が小さい側に壁）
+  function shelfUnit(x1, zWall, wallSide){
+    const x2 = x1+1.0, dLow = 0.40, dUp = 0.25;
+    const zz = d => wallSide>0 ? [zWall-d, zWall] : [zWall, zWall+d];
+    for(const y of boards){
+      const d = y < 0.8 ? dLow : dUp; const [z1,z2] = zz(d);
+      box(g2,x1,x2,FL2+y,FL2+y+t,z1,z2,shelfM);
+    }
+    for(const xv of [x1, x1+0.5-t/2, x2-t]){
+      const [a1,a2] = zz(dLow); box(g2,xv,xv+t,FL2,FL2+0.8,a1,a2,shelfM);
+      const [b1,b2] = zz(dUp);  box(g2,xv,xv+t,FL2+0.8,FL2+2.0,b1,b2,shelfM);
+    }
+    const [c1,c2] = zz(0.012); box(g2,x1,x2,FL2,FL2+2.0,c1,c2,shelfM);   // 背板
+  }
+  shelfUnit(1.05, 4.0+0.065, -1); shelfUnit(2.05, 4.0+0.065, -1);           // 北面（階段室の壁）2ユニット
+  shelfUnit(0.97, 6-E-0.015, 1); shelfUnit(1.97, 6-E-0.015, 1); shelfUnit(2.97, 6-E-0.015, 1);  // 南面 3ユニット
+}
+
+
+// ---------- 住宅設備（キッチン・冷蔵庫・洗面台・洗濯機・トイレ・浴槽）：平面図の位置・向きに合わせた詳細形状 ----------
+{
+  const porcM  = M(0xfbfbf9,{roughness:.12});                 // 陶器
+  const seatM  = M(0xf2f1ec,{roughness:.3});                  // 便座（樹脂）
+  const cabM   = M(0xf4f3ef,{roughness:.22});                 // キャビネット扉（白・艶）
+  const plinthM= M(0x4a4a48,{roughness:.8});
+  const topM   = M(0xe1e0dc,{roughness:.3});                  // 人工大理石の天板
+  const stainM = M(0xc8ccd0,{metalness:.85, roughness:.25});  // ステンレス
+  const chrM   = M(0xe6e9ec,{metalness:.95, roughness:.1});   // めっき（水栓・取っ手）
+  const bGlass = M(0x0c0d0f,{metalness:.3, roughness:.08});   // 黒いガラス
+  const darkG  = M(0x2a2c2f,{roughness:.6});
+  const shadowM= M(0x8a9096,{metalness:.6, roughness:.35});   // シンク・ボウルの内側
+  const mirM   = M(0xdde6ec,{metalness:1, roughness:.03});
+  const ledM   = M(0xffffff,{emissive:0xfff4dc, emissiveIntensity:.6});
+  const cyl = (g, r1, r2, h, mat, x, y, z, sx=1, sz=1, seg=28) => { const m = add(g, new THREE.CylinderGeometry(r1, r2, h, seg), mat, x, y, z); m.scale.set(sx,1,sz); return m; };
+  const rod = (g, r, len, mat, x, y, z, axis) => { const m = add(g, new THREE.CylinderGeometry(r, r, len, r > 0.05 ? 40 : 12), mat, x, y, z);
+    if(axis==='x') m.rotation.z = Math.PI/2; else if(axis==='z') m.rotation.x = Math.PI/2; return m; };
+
+  // ===== キッチン（I型 L=2550・対面式。調理する人は東側に立ち、扉・引出しは東向き） =====
+  const kx1 = 6.10, kx2 = 6.69, kz1 = 0.05, kz2 = 2.62, y0 = FL1;
+  box(g1, kx1+0.04, kx2-0.06, y0, y0+0.08, kz1+0.02, kz2-0.02, plinthM);                 // 台輪
+  box(g1, kx1, kx2-0.01, y0+0.08, y0+0.82, kz1, kz2, cabM);                              // 本体
+  const kFront = kx2;                                                                    // 前面（東）
+  const cols = [[kz1,0.83],[0.83,1.58],[1.58,2.40],[2.40,kz2]];
+  const rows = [[0.09,0.37],[0.385,0.60],[0.615,0.81]];
+  for(const [za,zb] of cols) for(const [ya,yb] of rows){
+    box(g1, kFront-0.012, kFront+0.008, y0+ya, y0+yb, za+0.004, zb-0.004, cabM);
+    box(g1, kFront+0.008, kFront+0.022, y0+yb-0.05, y0+yb-0.035, za+0.05, zb-0.05, chrM);  // 取っ手
+  }
+  box(g1, kx1-0.02, kx2+0.03, y0+0.82, y0+0.85, kz1-0.02, kz2+0.01, topM);               // 天板
+  // ガスコンロ（3口：手前2口は東側、奥の小さい1口は西側）
+  box(g1, 6.13, 6.65, y0+0.85, y0+0.856, 0.20, 0.80, bGlass);
+  for(const [bx,bz,r] of [[6.50,0.35,0.06],[6.50,0.65,0.06],[6.32,0.50,0.045]]){
+    cyl(g1, r, r*1.05, 0.02, darkG, bx, y0+0.866, bz);
+    for(const a of [0,1]) box(g1, a? bx-r*1.6 : bx-0.006, a? bx+r*1.6 : bx+0.006, y0+0.872, y0+0.882, a? bz-0.006 : bz-r*1.6, a? bz+0.006 : bz+r*1.6, bGlass);
+  }
+  box(g1, kFront+0.008, kFront+0.016, y0+0.66, y0+0.80, 0.24, 0.76, bGlass);              // グリル扉
+  for(const kz of [0.30,0.40,0.60,0.70]) rod(g1, 0.016, 0.03, darkG, kFront+0.03, y0+0.62, kz, 'x');   // 点火つまみ
+  // シンク（ステンレス）と水栓（奥＝西側に立ち上がり）
+  box(g1, 6.17, 6.63, y0+0.851, y0+0.855, 1.63, 2.37, stainM);
+  box(g1, 6.21, 6.59, y0+0.853, y0+0.857, 1.67, 2.33, shadowM);
+  cyl(g1, 0.03, 0.026, 0.004, darkG, 6.42, y0+0.858, 2.05);                                // 排水口
+  cyl(g1, 0.026, 0.03, 0.06, chrM, 6.20, y0+0.88, 1.83);
+  rod(g1, 0.014, 0.30, chrM, 6.20, y0+1.03, 1.83);
+  rod(g1, 0.013, 0.20, chrM, 6.30, y0+1.18, 1.83, 'x');
+  cyl(g1, 0.017, 0.02, 0.06, chrM, 6.40, y0+1.15, 1.83);
+  box(g1, 6.19, 6.21, y0+1.12, y0+1.14, 1.83, 1.95, chrM);                                // レバー
+  // レンジフード（スリム型）
+  box(g1, 6.12, 6.70, y0+1.84, y0+1.93, 0.12, 0.88, stainM);
+  box(g1, 6.14, 6.68, y0+1.835, y0+1.84, 0.14, 0.86, darkG);
+  box(g1, 6.28, 6.62, y0+1.93, FL2-SLAB-0.002, 0.30, 0.70, stainM);
+  box(g1, 6.68, 6.71, y0+1.86, y0+1.91, 0.40, 0.60, bGlass);                             // 操作部
+
+  // ===== 冷蔵庫（東の壁際、扉は西向き） =====
+  const fz1 = 3.27, fz2 = 3.85, fx = 7.27, fH = FL1+1.82;
+  const frM = M(0xe8e5de,{metalness:.35, roughness:.2});
+  box(g1, fx+0.03, 7.94, FL1+0.02, fH, fz1, fz2, frM);
+  box(g1, fx+0.025, fx+0.03, FL1+0.03, fH-0.01, fz1+0.005, fz2-0.005, darkG);           // 扉のすき間の影
+  const fdoor = (ya, yb, za, zb) => box(g1, fx, fx+0.026, ya, yb, za, zb, frM);
+  fdoor(FL1+1.06, fH, fz1, (fz1+fz2)/2-0.003); fdoor(FL1+1.06, fH, (fz1+fz2)/2+0.003, fz2);   // 観音開き
+  fdoor(FL1+0.56, FL1+1.05, fz1, fz2); fdoor(FL1+0.04, FL1+0.55, fz1, fz2);                   // 引出し
+  for(const s of [-1,1]) box(g1, fx-0.025, fx, FL1+1.20, FL1+1.60, (fz1+fz2)/2+s*0.03-0.008, (fz1+fz2)/2+s*0.03+0.008, chrM);
+  for(const yy of [1.03, 0.53]) box(g1, fx-0.02, fx, FL1+yy-0.03, FL1+yy-0.015, fz1+0.08, fz2-0.08, chrM);
+  box(g1, fx-0.003, fx, FL1+1.45, FL1+1.53, fz1+0.05, fz1+0.12, bGlass);                 // 表示パネル
+  box(g1, fx+0.03, 7.92, FL1, FL1+0.02, fz1+0.03, fz2-0.03, darkG);                      // 脚まわり
+
+  // ===== 洗面化粧台 W900（南の壁際、北向き） =====
+  const vx1 = 5.25, vx2 = 6.15, vz = 5.41, vb = 5.94;
+  box(g1, vx1+0.03, vx2-0.03, FL1, FL1+0.06, vz+0.05, vb, plinthM);
+  box(g1, vx1+0.01, vx2-0.01, FL1+0.06, FL1+0.78, vz+0.01, vb, cabM);
+  for(const [ya,yb] of [[0.07,0.41],[0.42,0.775]]){
+    box(g1, vx1+0.012, vx2-0.012, FL1+ya, FL1+yb, vz-0.008, vz+0.012, cabM);
+    box(g1, vx1+0.15, vx2-0.15, FL1+yb-0.05, FL1+yb-0.035, vz-0.022, vz-0.008, chrM);
+  }
+  box(g1, vx1, vx2, FL1+0.78, FL1+0.85, vz-0.02, vb, porcM);                            // 一体ボウルの天板
+  cyl(g1, 1, 0.92, 0.006, M(0xe9edf0,{roughness:.15}), 5.70, FL1+0.851, 5.64, 0.29, 0.15, 40);   // ボウル
+  cyl(g1, 1, 1, 0.006, M(0xd5dade,{roughness:.2}), 5.70, FL1+0.853, 5.66, 0.22, 0.11, 40);
+  cyl(g1, 0.02, 0.02, 0.004, chrM, 5.70, FL1+0.856, 5.70);
+  cyl(g1, 0.022, 0.025, 0.05, chrM, 5.70, FL1+0.875, 5.86);
+  rod(g1, 0.012, 0.13, chrM, 5.70, FL1+0.93, 5.81, 'z');
+  box(g1, vx1, vx2, FL1+0.85, FL1+0.97, vb-0.015, vb, porcM);                            // 立ち上がり
+  // 三面鏡キャビネット＋照明
+  box(g1, vx1, vx2, FL1+0.97, FL1+1.92, 5.80, vb, cabM);
+  const mw = (vx2-vx1)/3;
+  for(let i=0;i<3;i++) box(g1, vx1+i*mw+0.006, vx1+(i+1)*mw-0.006, FL1+1.0, FL1+1.84, 5.792, 5.80, mirM);
+  box(g1, vx1+0.03, vx2-0.03, FL1+1.855, FL1+1.89, 5.79, 5.80, ledM);
+
+  // ===== 洗濯機（防水パンの上・ドラム式、北向き） =====
+  box(g1, 4.12, 4.89, FL1, FL1+0.025, 5.26, 5.85, porcM);                                // 防水パン
+  box(g1, 4.15, 4.86, FL1+0.025, FL1+0.06, 5.29, 5.82, porcM);
+  const wz = 5.30, wM = M(0xf6f6f4,{roughness:.25});
+  box(g1, 4.17, 4.84, FL1+0.08, FL1+1.05, wz, 5.82, wM);
+  for(const [x,z] of [[4.2,5.33],[4.81,5.33],[4.2,5.79],[4.81,5.79]]) box(g1, x-0.02, x+0.02, FL1+0.06, FL1+0.08, z-0.02, z+0.02, darkG);
+  box(g1, 4.18, 4.83, FL1+0.93, FL1+1.04, wz-0.012, wz, bGlass);                       // 操作パネル
+  box(g1, 4.20, 4.36, FL1+0.95, FL1+1.02, wz-0.016, wz-0.012, M(0x3a6fb0,{emissive:0x1d3e6e, emissiveIntensity:.5}));
+  rod(g1, 0.2, 0.03, M(0xb9bec3,{metalness:.7, roughness:.3}), 4.50, FL1+0.53, wz-0.015, 'z');   // ドア枠
+  rod(g1, 0.155, 0.035, M(0x1d2328,{metalness:.4, roughness:.05}), 4.50, FL1+0.53, wz-0.02, 'z');  // ドアのガラス
+  box(g1, 4.20, 4.40, FL1+0.86, FL1+0.91, wz-0.008, wz, M(0xe2e2df));                   // 洗剤ケース
+  box(g1, 4.44, 4.56, FL1+1.14, FL1+1.20, 5.89, 5.94, chrM);                             // 洗濯用水栓
+
+  // ===== トイレ（タンク付き＋温水洗浄便座）。基準点＝背面の壁・床、+x 方向が前 =====
+  function toilet(g, x, y, z, rotY){
+    const T = new THREE.Group(); T.position.set(x, y, z); T.rotation.y = rotY; g.add(T);
+    box(T, 0.0, 0.20, 0.42, 0.80, -0.19, 0.19, porcM);                                   // タンク
+    box(T, -0.005, 0.21, 0.80, 0.83, -0.195, 0.195, porcM);
+    cyl(T, 0.05, 0.06, 0.02, porcM, 0.10, 0.84, 0);                                     // 手洗い
+    rod(T, 0.008, 0.07, chrM, 0.07, 0.86, 0, 'x');
+    box(T, 0.10, 0.36, 0.0, 0.36, -0.12, 0.12, porcM);                                   // 便器の脚
+    cyl(T, 1, 0.78, 0.34, porcM, 0.42, 0.17, 0, 0.18, 0.14, 36);
+    cyl(T, 1, 0.86, 0.09, porcM, 0.45, 0.335, 0, 0.26, 0.19, 36);                       // ボウル上部
+    box(T, 0.15, 0.32, 0.38, 0.46, -0.19, 0.19, seatM);                                  // 温水洗浄便座の本体
+    box(T, 0.20, 0.30, 0.43, 0.45, 0.19, 0.20, M(0x9aa3ab));                             // 側面の操作部
+    cyl(T, 1, 1, 0.022, seatM, 0.47, 0.391, 0, 0.255, 0.188, 40);                        // 便座
+    cyl(T, 1, 1, 0.022, seatM, 0.48, 0.415, 0, 0.245, 0.182, 40);                        // ふた
+    rod(T, 0.012, 0.25, chrM, 0.03, 0.18, 0.15, 'x');                                     // 給水管
+    return T;
+  }
+  // 1階：背面＝西の壁（x2.05）、前は東向き
+  toilet(g1, 2.05, FL1, 5.49, 0);
+  box(g1, 2.62, 2.80, FL1+0.68, FL1+0.70, 5.92, 5.95, chrM);                             // ペーパーホルダー（南の壁）
+  rod(g1, 0.055, 0.11, M(0xfafafa,{roughness:.9}), 2.71, FL1+0.64, 5.89, 'x');
+  box(g1, 2.40, 2.52, FL1+0.80, FL1+0.95, 5.935, 5.95, M(0xeeeeec));                     // リモコン
+  // 2階：背面＝南の壁（z5.93）、前は北向き
+  toilet(g2, 7.52, FL2, 5.93, Math.PI/2);
+  box(g2, 7.82, 7.85, FL2+0.68, FL2+0.70, 5.50, 5.68, chrM);
+  rod(g2, 0.055, 0.11, M(0xfafafa,{roughness:.9}), 7.82, FL2+0.64, 5.59, 'z');
+
+  // ===== ユニットバス（1616）：浴槽・エプロン・水栓・鏡 =====
+  box(g1, 7.12, 7.93, FL1, FL1+0.50, 4.12, 5.90, porcM);                                 // 浴槽の外側（エプロン）
+  box(g1, 7.10, 7.94, FL1+0.50, FL1+0.56, 4.10, 5.92, porcM);                            // ふち
+  box(g1, 7.18, 7.86, FL1+0.555, FL1+0.562, 4.20, 5.82, M(0x9fc9dc,{roughness:.05, metalness:.2}));   // お湯
+  box(g1, 7.104, 7.11, FL1+0.06, FL1+0.48, 4.16, 5.86, M(0xe9ecee,{roughness:.2}));     // エプロンの継ぎ目
+  box(g1, 6.55, 6.85, FL1+0.75, FL1+0.83, 5.88, 5.94, chrM);                              // 洗い場の水栓
+  rod(g1, 0.012, 0.95, chrM, 6.47, FL1+1.35, 5.92);                                       // シャワーのスライドバー
+  cyl(g1, 0.045, 0.03, 0.05, chrM, 6.47, FL1+1.75, 5.87);
+  box(g1, 6.55, 6.95, FL1+0.95, FL1+1.70, 5.935, 5.945, mirM);                            // 鏡
+  box(g1, 6.30, 6.52, FL1+0.48, FL1+0.50, 5.70, 5.93, M(0xdfe3e6));                       // カウンター
+}
+
+// ---------- 南側の隣家（標準的な2階建てを想定） ----------
+const nb = new THREE.Group(); scene.add(nb); OB_GROUPS.add(nb);
+{
+  const Z0 = 6.6;                                     // 隣地の北側境界（こちらの南側境界）
+  const sideM = M(0xd6cfc2), roofNM = M(0x4a4f55,{roughness:.6}), winNM = M(0x2f3a42,{roughness:.2, metalness:.3}), baseM = M(0xbab7b0);
+  // 隣地（同程度の大きさ：間口 12.17m × 奥行 約7.3m）
+  box(nb,-3.37,8.8,-0.42,0,6.66,14.0,M(0xcfcab9,{roughness:1}));
+  box(nb,-3.37,-1.2,0,0.02,8.5,14.0,M(0xc6c4be));      // 駐車場
+  box(nb,-3.37,8.8,0,0.02,12.9,14.0,M(0x9bb07f));       // 南の庭
+  // 建物：間口 8.19m × 奥行 5.46m、北に寄せて配置（一般的な配置）、2階建て・切妻（4寸勾配）
+  const X1 = -0.6, X2 = 7.59, ZN = Z0+1.0, ZS = ZN+5.46, FLn = 0.5, EV = 6.0;
+  box(nb,X1,X2,0,FLn,ZN,ZS,baseM);
+  box(nb,X1,X2,FLn,EV,ZN,ZS,sideM);
+  box(nb,X1-0.02,X2+0.02,FLn+2.9,FLn+2.98,ZN-0.02,ZS+0.02,M(0x8d8a84));
+  // 屋根：棟は東西方向
+  const run = (ZS-ZN)/2+0.5, rise = 0.4*((ZS-ZN)/2), ang = Math.atan(0.4), len = run/Math.cos(ang);
+  for(const s of [1,-1]){
+    const m = add(nb,new THREE.BoxGeometry(X2-X1+0.8,0.12,len),roofNM,(X1+X2)/2,EV+rise/2+0.02,(ZN+ZS)/2 - s*run/2 + s*0.25);
+    m.rotation.x = -s*ang;
+  }
+  const gs = new THREE.Shape([new THREE.Vector2(ZN,0),new THREE.Vector2(ZS,0),new THREE.Vector2((ZN+ZS)/2,rise)]);
+  for(const xf of [X1,X2]){
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gs,{depth:0.02,bevelEnabled:false}), sideM);
+    m.rotation.y = -Math.PI/2; m.position.set(xf+(xf===X1?-0.01:0.01)+ (xf===X1?0:0.0), EV, 0);
+    m.castShadow = m.receiveShadow = true; nb.add(m);
+  }
+  // 窓（北面は小さめ、南面は大きな掃き出し）
+  for(const [x,y,w,h] of [[1.0,FLn+1.3,0.8,0.9],[4.2,FLn+1.6,0.6,0.5],[5.8,FLn+1.6,0.6,0.5],[1.0,FLn+4.2,0.8,0.9],[3.6,FLn+4.4,0.6,0.5],[6.0,FLn+4.2,0.8,0.9]])
+    box(nb,x,x+w,y,y+h,ZN-0.03,ZN,winNM);
+  for(const [x,y,w,h] of [[0.2,FLn,2.6,2.0],[3.6,FLn,1.7,2.0],[0.6,FLn+3.0,1.7,1.8],[4.6,FLn+3.0,1.7,1.8]])
+    box(nb,x,x+w,y,y+h,ZS,ZS+0.03,winNM);
+  for(const [z,w] of [[ZN+1.0,1.6],[ZN+3.3,0.8]]){ box(nb,X1-0.03,X1,FLn+1.0,FLn+2.0,z,z+w,winNM); box(nb,X2,X2+0.03,FLn+4.0,FLn+5.0,z,z+w,winNM); }
+  box(nb,X1-0.03,X1,FLn,FLn+2.0,ZN+2.6,ZN+3.5,M(0x5b4636));   // 玄関
+}
+
+// ---------- 電気設備（電気配線計画図 25.02.04 より） ----------
+const elec = new THREE.Group(); scene.add(elec); elec.visible = false;
+const lampM = M(0xfff7e0,{emissive:0xffe8b0, emissiveIntensity:0.05, roughness:.4});
+const swM = M(0x3b82f6), outM = M(0xf59e0b), acM = M(0xf2f2f0,{roughness:.4}), fanM = M(0x9aa0a6);
+const lampPts = [];
+{
+  // 壁付けの部品：face は板が向く方位（n:-z, s:+z, w:-x, e:+x）
+  const onWall = (x, z, face, y, w, h, d, mat) => {
+    const off = (face==='n'||face==='w') ? -1 : 1, hz = face==='n'||face==='s';
+    if(hz) box(elec, x-w/2, x+w/2, y-h/2, y+h/2, off>0 ? z : z-d, off>0 ? z+d : z, mat);
+    else   box(elec, off>0 ? x : x-d, off>0 ? x+d : x, y-h/2, y+h/2, z-w/2, z+w/2, mat);
+  };
+  const wf = (c, face, t=TI) => c + ((face==='s'||face==='e') ? t/2+0.015 : -(t/2+0.015));
+  // 照明（天井付き）
+  const light = (x, z, fl) => {
+    const y = fl===1 ? FL2-SLAB-0.2 : FL2+CEIL2-0.18;
+    const m = add(elec,new THREE.CylinderGeometry(0.17,0.17,0.06,24),lampM,x,y,z); m.castShadow = false;
+    lampPts.push([x,y-0.1,z]);
+  };
+  [[2.5,1.49],[0.5,2.0],[5.0,1.49],[5.0,3.49],[6.5,3.49],[7.0,1.49],[7.0,2.5],[3.0,4.51],[1.5,5.0],[0.5,5.0],[3.0,5.48],[5.13,5.02]].forEach(([x,z])=>light(x,z,1));
+  [[2.51,1.52],[6.49,2.01],[4.51,3.51],[2.51,5.0],[6.0,5.0],[7.49,5.0]].forEach(([x,z])=>light(x,z,2));
+  // スポットライト（DKのカウンター上）
+  for(const z of [1.37,2.36]){ const m = add(elec,new THREE.CylinderGeometry(0.05,0.07,0.14,16),darkM,5.86,FL2-SLAB-0.25,z); }
+  // ブラケット（玄関外・2階階段上）
+  add(elec,new THREE.SphereGeometry(0.1,16,10),lampM,-E-0.12,FL1+2.15,4.47);
+  add(elec,new THREE.SphereGeometry(0.1,16,10),lampM,E+0.12,FL2+2.0,3.51);
+  // エアコン（室内機）
+  const ac = (x, z, face, fl) => { const y = (fl===1?FL1:FL2)+2.05, hz = face==='n'||face==='s';
+    onWall(x, z, face, y, hz?0.80:0.80, 0.29, 0.25, acM); };
+  ac(1.52, wf(0,'s',T), 's', 1); ac(wf(8,'w',T), 2.49, 'w', 1);
+  ac(3.5, wf(0,'s',T), 's', 2); ac(wf(8,'w',T), 0.5, 'w', 2); ac(3.5, wf(6,'n',T), 'n', 2);
+  // スイッチ（青）・コンセント（橙）
+  const sw = (x, z, face, fl, y=1.25, n=1) => { const fy = fl===1?FL1:FL2; for(let i=0;i<n;i++){ const dx = (i-(n-1)/2)*0.09;
+    const hz = face==='n'||face==='s'; onWall(hz?x+dx:x, hz?z:z+dx, face, fy+y, 0.07, 0.12, 0.012, swM);} };
+  const out = (x, z, face, fl, y=0.25) => onWall(x, z, face, (fl===1?FL1:FL2)+y, 0.07, 0.12, 0.012, outM);
+  // 1階
+  out(1.3, wf(0,'s',T), 's', 1, 0.6);
+  sw(1.2, wf(3,'n'), 'n', 1, 1.6); sw(3.65, wf(3,'n'), 'n', 1, 1.6, 2); out(3.15, wf(3,'n'), 'n', 1, 0.6);
+  sw(3.7, wf(3,'s'), 's', 1, 1.25, 4);
+  sw(1.2, wf(4,'s'), 's', 1, 1.25, 3);
+  out(4.1, wf(0,'s',T), 's', 1);
+  out(5.66-0.01, 2.19, 'w', 1, 0.9);
+  out(wf(8,'w',T), 1.57, 'w', 1, 1.0); out(wf(8,'w',T), 2.34, 'w', 1, 1.0); out(wf(8,'w',T), 3.53, 'w', 1, 1.8);
+  out(wf(8,'w',T), 2.19, 'w', 1, 1.8);
+  onWall(6.95, wf(4,'n'), 'n', FL1+1.45, 0.12, 0.16, 0.02, M(0xe8e8e8));   // インターホン親機
+  onWall(6.78, wf(4,'n'), 'n', FL1+1.30, 0.10, 0.12, 0.02, M(0xd0d0d0));   // 給湯器リモコン
+  sw(6.6, wf(4,'n'), 'n', 1, 1.25, 3);
+  sw(wf(6.16,'w'), 5.05, 'w', 1, 1.3, 2);
+  out(4.41, wf(6,'n',T), 'n', 1, 1.3);
+  sw(3.43, wf(5,'n'), 'n', 1, 1.3, 2);
+  out(2.25, wf(6,'n',T), 'n', 1, 0.4);
+  // 2階
+  out(0.84, wf(0,'s',T), 's', 2); out(wf(5,'w'), 0.83, 'w', 2); out(wf(5,'e'), 1.16, 'e', 2);
+  out(1.2, wf(3,'n'), 'n', 2); out(wf(4,'w'), 3.34, 'w', 2, 0.9); out(wf(4,'w'), 4.35, 'w', 2);
+  out(wf(0,'e',T), 5.14, 'e', 2); out(wf(8,'w',T), 5.8, 'w', 2, 0.4); out(wf(8,'w',T), 0.4, 'w', 2);
+  sw(wf(0,'e',T), 2.65, 'e', 2, 1.25, 2); sw(wf(0,'e',T), 4.37, 'e', 2, 1.25, 2);
+  sw(wf(4,'e'), 3.15, 'e', 2); sw(wf(4,'e'), 4.35, 'e', 2, 1.25, 2);
+  sw(wf(5,'e'), 2.85, 'e', 2); sw(wf(5,'w'), 4.35, 'w', 2);
+  sw(wf(7,'w'), 4.12, 'w', 2); sw(7.2, wf(4.54,'s'), 's', 2, 1.25, 2);
+  // 換気扇（外壁フード）・自然給気口
+  const hood = (x, z, face, y) => onWall(x, z, face, y, 0.16, 0.16, 0.08, fanM);
+  hood(2.2, 6+E, 's', FL1+2.1); hood(8+E, 5.4, 'e', FL1+2.1); hood(6.4, -E, 'n', FL1+2.2); hood(8+E, 5.5, 'e', FL2+2.1);
+  hood(3.63, -E, 'n', FL1+2.2); hood(4.8, -E, 'n', FL2+2.1); hood(5.3, -E, 'n', FL2+2.1);
+  // 分電盤・情報BOX（収納内）
+  onWall(0.47, wf(0,'s',T), 's', FL1+2.1, 0.4, 0.4, 0.12, M(0xdedede));
+}
+// 照明を点けた時の光（影なしの点光源）
+const lampLights = new THREE.Group(); scene.add(lampLights); lampLights.visible = false;
+for(const [x,y,z] of lampPts){ const L = new THREE.PointLight(0xffe2b0, 0, 4.5, 2); L.position.set(x,y,z); lampLights.add(L); }
+
+// ---------- 動かない部品を材質ごとに1つにまとめて軽くする ----------
+// グループ内の部品を、グループ自身の座標系のまま材質ごとにまとめる（車のように動かす物用）
+function mergeLocal(group){
+  group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const buckets = new Map(), remove = [];
+  group.traverse(o => {
+    if(!o.isMesh || o.parent!==group && !o.parent.isGroup) return;
+    if(Array.isArray(o.material) || o.material.transparent) return;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    for(const k of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k);
+    if(!g.attributes.normal) return;
+    if(!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
+    if(!buckets.has(o.material)) buckets.set(o.material, []);
+    buckets.get(o.material).push(g); remove.push(o);
+  });
+  for(const o of remove) o.parent.remove(o);
+  for(const [mat, gs] of buckets){ const merged = mergeGeometries(gs, false); if(!merged) continue;
+    const m = new THREE.Mesh(merged, mat); m.castShadow = m.receiveShadow = true; group.add(m); }
+}
+function mergeStatic(group){
+  group.updateMatrixWorld(true);
+  const buckets = new Map(), remove = [];
+  group.traverse(o => {
+    if(!o.isMesh || Array.isArray(o.material) || o.material.transparent || o.userData.toggle) return;
+    const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrixWorld);
+    for(const k of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k);
+    if(!g.attributes.uv || !g.attributes.normal) return;
+    if(!buckets.has(o.material)) buckets.set(o.material, []);
+    buckets.get(o.material).push(g); remove.push(o);
+  });
+  for(const o of remove) o.parent.remove(o);
+  for(const [mat, gs] of buckets){
+    const merged = mergeGeometries(gs, false);
+    if(!merged) continue;
+    const m = new THREE.Mesh(merged, mat); m.castShadow = m.receiveShadow = true; group.add(m);
+  }
+}
+for(const gr of [site, g1, g2, roof, nb, elec, ceil1, ceil2]){ try { mergeStatic(gr); } catch(err){ __showErr('部品の統合: '+err.message); } }
+
+// ---------- ラベル ----------
+const labels = [];
+function label(text, x, y, z, modes, cls=''){
+  const el = document.createElement('div'); el.className = 'lbl '+cls; el.textContent = text;
+  document.body.appendChild(el); labels.push({el, p:new THREE.Vector3(x,y,z), modes, cls});
+}
+const L1=['1f'], L2=['2f'], LX=['ext','2f','1f'];
+label('収納',0.5,FL1+0.3,0.5,L1); label('縁側',0.5,FL1+0.3,1.9,L1);
+label('和室 5.43帖',2.5,FL1+0.6,1.5,L1); label('DK 9.66帖',5.0,FL1+0.3,1.0,L1);
+label('ホール',2.6,FL1+0.3,4.5,L1); label('玄関',0.5,0.6,5.3,L1);
+label('WC',2.8,FL1+0.3,5.6,L1); label('設置スペース',3.75,FL1+1.5,5.5,L1); label('洗面室',5.1,FL1+0.3,4.7,L1); label('棚設置スペース',7.75,FL1+1.0,0.5,L1); label('造作カウンター',5.85,FL1+1.2,1.8,L1); label('浴室',7.3,FL1+0.9,5.0,L1);
+label('階段',2.6,FL1+1.0,3.5,L1);
+label('フリースペース(2)',2.4,FL2+0.3,1.5,L2); label('主寝室 7.24帖',6.5,FL2+0.3,2.0,L2);
+label('フリースペース(1)',2.4,FL2+0.3,5.2,L2); label('WIC',6.0,FL2+0.3,5.1,L2);
+label('WC',7.5,FL2+0.3,5.3,L2); label('階段',2.0,FL2+0.3,3.5,L2); label('収納',7.5,FL2+0.3,4.27,L2); label('造作カウンター',3.5,FL2+0.9,3.8,L2); label('造作カウンター',4.5,FL2+0.9,5.7,L2); label('家具設置スペース',2.0,FL2+0.15,5.75,L2);
+label('駐車スペース',-2.2,ROAD+0.1,4.3,LX,'out'); label('玄関ポーチ',-0.55,0.5,5.6,['ext'],'out');
+label('道路',-5.5,ROAD,3.0,LX,'out'); label('道路',4.0,ROAD,-2.5,LX,'out');
+label('N',10.2,0.05,-1.7,LX,'n');
+
+// ---------- UI ----------
+let mode='ext', showLabels=true;
+function setMode(m){
+  mode=m;
+  roof.visible = m==='ext';
+  g2.visible = m!=='1f';
+  ceil2.visible = m==='ext';
+  ceil1.visible = m!=='1f';
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+}
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+const tSite=document.getElementById('tSite'), tLbl=document.getElementById('tLbl');
+tSite.onclick=()=>{ site.visible=!site.visible; tSite.classList.toggle('on',site.visible); };
+tLbl.onclick=()=>{ showLabels=!showLabels; tLbl.classList.toggle('on',showLabels); };
+document.getElementById('tTop').onclick=()=>{
+  controls.target.set(3.5,1,3); camera.position.set(3.5,innerWidth<innerHeight?26:18,3.01); controls.update();
+};
+document.getElementById('tReset').onclick=resetView;
+const info=document.getElementById('info');
+document.getElementById('infoBtn').onclick=()=>info.classList.add('show');
+document.getElementById('closeInfo').onclick=()=>info.classList.remove('show');
+info.onclick=e=>{ if(e.target===info) info.classList.remove('show'); };
+setTimeout(()=>document.getElementById('hint').style.opacity=0,8000);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+const v = new THREE.Vector3();
+function updLabels(){
+  for(const L of labels){
+    let vis = L.modes.includes(mode) && !walk.on;
+    if(L.cls==='n') vis = vis && site.visible;
+    else if(L.cls==='out') vis = vis && site.visible && showLabels;
+    else vis = vis && showLabels;
+    if(vis){
+      v.copy(L.p).project(camera);
+      if(v.z>1) vis=false;
+      else L.el.style.transform=`translate(${(v.x+1)/2*innerWidth}px,${(1-v.y)/2*innerHeight}px) translate(-50%,-50%)`;
+    }
+    L.el.style.display = vis?'block':'none';
+  }
+}
+// ---------- 共通：レイキャスト ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const visibleChain = o => { for(let p=o; p; p=p.parent) if(!p.visible) return false; return true; };
+function pick(e){
+  ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(ndc, camera); ray.far = Infinity;
+  for(const h of ray.intersectObjects(scene.children, true)) if(visibleChain(h.object)) return h;
+  return null;
+}
+const isCarPart = o => { for(let p=o; p; p=p.parent) if(p===car) return true; return false; };
+
+// ---------- 車（新型インサイト・アクアトパーズ・メタリックII） ----------
+const car = new THREE.Group(); scene.add(car);
+{
+  // 公式の真横画像と寸法図から読み取った輪郭を、なめらかな曲線（単調3次補間）でつないで車体を作る。d は車の先端からの距離[m]
+  const L = 4.785;
+  const pchip = pts => { const n = pts.length, X = pts.map(p=>p[0]), Y = pts.map(p=>p[1]), dl = [], m = new Array(n);
+    for(let i=0;i<n-1;i++) dl.push((Y[i+1]-Y[i])/(X[i+1]-X[i]));
+    m[0] = dl[0]; m[n-1] = dl[n-2];
+    for(let i=1;i<n-1;i++) m[i] = dl[i-1]*dl[i] <= 0 ? 0 : 3*(X[i+1]-X[i-1])/((2*X[i+1]-X[i]-X[i-1])/dl[i-1] + (X[i+1]+X[i]-2*X[i-1])/dl[i]);
+    return x => { if(x<=X[0]) return Y[0]; if(x>=X[n-1]) return Y[n-1]; let i = 0; while(x > X[i+1]) i++;
+      const h = X[i+1]-X[i], t = (x-X[i])/h, t2 = t*t, t3 = t2*t;
+      return (2*t3-3*t2+1)*Y[i] + (t3-2*t2+t)*h*m[i] + (-2*t3+3*t2)*Y[i+1] + (t3-t2)*h*m[i+1]; }; };
+  const lerpT = (tab, d) => { if(d<=tab[0][0]) return tab[0][1]; for(let i=1;i<tab.length;i++){ const [d1,v1]=tab[i]; if(d<=d1){ const [d0,v0]=tab[i-1]; return v0+(v1-v0)*(d-d0)/(d1-d0); } } return tab[tab.length-1][1]; };
+  // 屋根・ボンネットの線（側面）
+  const Tf = pchip([[0,0.86],[0.074,0.893],[0.22,0.97],[0.37,1.018],[0.515,1.047],[0.736,1.066],[0.957,1.092],[1.12,1.10],[1.325,1.183],[1.546,1.293],[1.766,1.40],[1.986,1.482],[2.207,1.53],[2.43,1.555],[2.72,1.57],[3.09,1.565],[3.31,1.54],[3.53,1.516],[3.75,1.477],[3.83,1.468],[3.90,1.42],[4.05,1.366],[4.27,1.289],[4.49,1.197],[4.64,1.13],[4.71,1.09],[4.785,1.03]]);
+  // 窓の下端（ベルトライン）
+  const Bc = pchip([[0,1.09],[1.3,1.09],[2.6,1.11],[3.95,1.15],[4.785,1.16]]);
+  // 上から見た半幅
+  const Wf = pchip([[0,0.64],[0.05,0.73],[0.12,0.795],[0.25,0.85],[0.45,0.885],[0.70,0.905],[0.95,0.915],[3.85,0.915],[4.20,0.905],[4.45,0.88],[4.62,0.845],[4.72,0.80],[4.785,0.72]]);
+  // 車体の下端
+  const YBf = pchip([[0,0.26],[0.45,0.24],[1.45,0.21],[3.36,0.21],[4.2,0.27],[4.785,0.31]]);
+  const WF = 1.019, WR = 3.744, WY = 0.341, AR = 0.43;          // 前輪・後輪の中心（軸距 2,735）
+  const arch = d => { let y = 0; for(const c of [WF,WR]){ const t = d-c; if(Math.abs(t)<AR) y = Math.max(y, WY+Math.sqrt(AR*AR-t*t)); } return y; };
+  // 高さごとの側面のふくらみ（下はすぼまり、肩で丸める）
+  const fH = (y, B) => { let f = 0.95 + 0.05*Math.sin(Math.PI/2*Math.min(1, Math.max(0,(y-0.22)/0.28)));
+    if(B!==undefined) f -= 0.09*Math.pow(Math.max(0,(y-(B-0.26))/0.26),2); return f; };
+  const surfZ = (d,y) => Wf(d)*fH(y);
+  // 断面（片側）：下端→黒いクラッディング→車体側面→窓→屋根の角→屋根の中心
+  const NLOW = 9;
+  const ring = d => {
+    const W = Wf(d), T = Tf(d), B = Math.min(Bc(d), T), hg = T-B;
+    const yb = Math.min(B-0.16, Math.max(YBf(d), arch(d)));
+    const pts = [[W*fH(yb,B), yb], [W*fH(yb+0.09,B), yb+0.09]];
+    for(let i=1;i<=NLOW-2;i++){ const y = yb+0.09 + (B-yb-0.09)*i/(NLOW-2); pts.push([W*fH(y,B), y]); }
+    // 正面・背面の画像：肩で丸く絞り、窓は強く内側へ傾く（ガラス下端≒車幅の87%、屋根の縁≒68%）
+    const zb = W*fH(B,B), zg = W*0.87, zs = W*0.71;
+    pts.push([zb+(zg-zb)*0.5, B+Math.min(hg,0.04)*0.5]);
+    for(const s of [0,1/3,2/3,1]) pts.push([zg+(zs-zg)*s, B+Math.min(hg,0.04)+(hg*0.86-Math.min(hg,0.04))*s]);
+    for(const u of [1/3,2/3,1]){ const a = u*Math.PI/2; pts.push([zs - W*0.06*(1-Math.cos(a)), B+hg*0.86 + hg*0.14*Math.sin(a)]); }
+    const zr = W*0.65;
+    for(const v of [0.25,0.5,0.75,1]){ const z = zr*(1-v); pts.push([z, T + 0.03*(1-(z/zr)*(z/zr))]); }
+    return {pts, hg};
+  };
+  const KG = NLOW+1, KC = NLOW+4;   // 区間：NLOW=肩の段、NLOW+1〜+3=窓、NLOW+4〜=屋根の角          // 窓の始まり・屋根の角の始まり（区間番号）
+  // 部位ごとの色分け： 0=車体色 1=黒い樹脂 2=ガラス
+  const segMat = (k, d, hg) => {
+    if(k===0) return 1;
+    if(k < KG || hg < 0.04) return 0;
+    if(k < KC){                                     // 側面の窓まわり
+      if(d < 1.53) return 1;                        // Aピラー
+      if(d < 3.50) return (d > 2.56 && d < 2.63) ? 1 : 2;   // 前後ドアのガラス（Bピラーは黒）
+      if(d < 3.80) return 0;                        // Cピラー
+      return d < 4.66 ? 2 : 0;                      // リアクォーターのガラス
+    }
+    if(d < 2.25) return k < KC+2 ? 1 : 2;           // フロントガラス（両端は黒いピラー）
+    if(d < 3.80) return 0;                          // ルーフ
+    if(d < 3.90) return 1;                          // ルーフスポイラー（黒）
+    return d < 4.66 ? 2 : 0;                        // リアガラス
+  };
+  const ds = []; for(let d=0; d<L; d+=0.02) ds.push(d);
+  for(const b of [1.12,1.53,2.25,2.56,2.63,3.50,3.80,3.90,4.66,L]) ds.push(b);
+  for(const c of [WF,WR]) for(let t=-AR; t<=AR; t+=0.02) ds.push(c+t);
+  ds.sort((a,b)=>a-b); for(let i=ds.length-1;i>0;i--) if(ds[i]-ds[i-1] < 0.006) ds.splice(i,1);
+  const rings = ds.map(ring), NR = rings[0].pts.length;
+  // 格子の頂点と法線（色の境目でも法線を共有して段差なく見せる）
+  const V = rings.map((r,i) => r.pts.map(([z,y]) => new THREE.Vector3(L-ds[i], y, z)));
+  const Nm = V.map(row => row.map(() => new THREE.Vector3()));
+  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3();
+  for(let i=0;i<ds.length-1;i++) for(let k=0;k<NR-1;k++){
+    const a = V[i][k], b = V[i+1][k], c = V[i+1][k+1], e = V[i][k+1];
+    e1.subVectors(c,a); e2.subVectors(e,b); fn.crossVectors(e2,e1);
+    for(const [ii,kk] of [[i,k],[i+1,k],[i+1,k+1],[i,k+1]]) Nm[ii][kk].add(fn);
+  }
+  Nm.forEach(row => { row.forEach(n => n.normalize()); row[NR-1].z = 0; row[NR-1].normalize(); });
+  const buf = [[],[],[]], nbuf = [[],[],[]];
+  const vtx = (m, i, k, s) => { const p = V[i][k], n = Nm[i][k]; buf[m].push(p.x, p.y, s*p.z); nbuf[m].push(n.x, n.y, s*n.z); };
+  for(let i=0;i<ds.length-1;i++){
+    const dm = (ds[i]+ds[i+1])/2, hg = Math.min(rings[i].hg, rings[i+1].hg);
+    for(let k=0;k<NR-1;k++){
+      const m = segMat(k, dm, hg);
+      for(const s of [1,-1]){
+        const quad = s>0 ? [[i,k],[i,k+1],[i+1,k+1],[i,k],[i+1,k+1],[i+1,k]] : [[i,k],[i+1,k+1],[i,k+1],[i,k],[i+1,k],[i+1,k+1]];
+        for(const [ii,kk] of quad) vtx(m, ii, kk, s);
+      }
+    }
+  }
+  // 前後の面（平らなふた）
+  for(const [ii, front] of [[0,true],[ds.length-1,false]]){
+    const row = V[ii], pts = [...row.map(p=>[p.z,p.y]), ...row.slice(0,-1).reverse().map(p=>[-p.z,p.y])];
+    const cy = pts.reduce((a,p)=>a+p[1],0)/pts.length, xx = row[0].x, nx = front ? 1 : -1;
+    for(let j=0;j<pts.length;j++){ const p = pts[j], q = pts[(j+1)%pts.length];
+      const tri = front ? [[0,cy],q,p] : [[0,cy],p,q];
+      for(const [z,y] of tri){ buf[0].push(xx,y,z); nbuf[0].push(nx,0,0); } }
+  }
+  const bodyM  = M(0x93c3c6,{metalness:.35, roughness:.3, side:THREE.DoubleSide});   // アクアトパーズ・メタリックII
+  const blackM = M(0x1b1c1e,{roughness:.6, side:THREE.DoubleSide});
+  const glassM2= M(0x26323a,{metalness:.5, roughness:.12, side:THREE.DoubleSide});
+  const C = new THREE.Group(); C.position.set(-L/2, 0, 0); car.add(C);
+  [bodyM, blackM, glassM2].forEach((mat,i) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(buf[i],3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nbuf[i],3));
+    const mesh = new THREE.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; C.add(mesh);
+  });
+  const x = d => L-d;
+  // ===== 細部（ホンダ公式の360°ビューより） =====
+  const ledW = M(0xffffff,{side:THREE.DoubleSide, emissive:0xe4eeff, emissiveIntensity:.9, roughness:.2});
+  const ledR = M(0xd8141c,{side:THREE.DoubleSide, emissive:0xb00c12, emissiveIntensity:.8, roughness:.3});
+  const smokeM = M(0x1a1d22,{side:THREE.DoubleSide, metalness:.4, roughness:.15});
+  const chromeM = M(0xd6dadd,{metalness:.9, roughness:.15});
+  const slatM = M(0x7fa9ad,{side:THREE.DoubleSide, metalness:.35, roughness:.35});   // グリルの横桟（車体色に近い）
+  // 前面・後面の曲面にぴったり沿う薄い帯（小さな箱を並べず、なめらかな面で作る）
+  const surfD = (end, z, y) => { const az = Math.abs(z);
+    if(end==='f'){ for(let d=0; d<1.3; d+=0.003) if(Wf(d)*fH(y) >= az) return d; return 1.3; }
+    for(let d=L; d>3.5; d-=0.003) if(Wf(d)*fH(y) >= az) return d; return 3.5; };
+  const frontD = z => surfD('f', z, 0.6), rearD = z => surfD('r', z, 0.6);
+  const patch = (end, fn, nu, nv, mat, off=0.006) => {
+    const P = (u,v) => { const [z,y] = fn(u,v), d = surfD(end,z,y); return [end==='f' ? x(d)+off : x(d)-off, y, z]; };
+    const pos = [];
+    for(let i=0;i<nu;i++) for(let j=0;j<nv;j++){
+      const a = P(i/nu,j/nv), b = P((i+1)/nu,j/nv), c = P((i+1)/nu,(j+1)/nv), e = P(i/nu,(j+1)/nv);
+      if(end==='f') pos.push(...a,...b,...c,...a,...c,...e); else pos.push(...a,...c,...b,...a,...e,...c);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); C.add(m); return m;
+  };
+  const strip = (end, z1, z2, y1, y2, mat, off=0.006) => patch(end, (u,v) => [z1+(z2-z1)*u, y1+(y2-y1)*v], Math.max(2, Math.ceil((z2-z1)/0.015)), 2, mat, off);
+  // サンルーフ
+  { const pos = [], roofY = (d,z) => { const zr = Wf(d)*0.65; return Tf(d) + 0.03*(1-(z/zr)*(z/zr)) + 0.004; };
+    const Q = (d,z) => [x(d), roofY(d,z), z];
+    for(let d=2.48; d<2.94-1e-6; d+=0.046) for(let z=-0.34; z<0.34-1e-6; z+=0.068){ const d2 = d+0.046, z2 = z+0.068;
+      pos.push(...Q(d,z),...Q(d,z2),...Q(d2,z2),...Q(d,z),...Q(d2,z2),...Q(d2,z)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals();
+    C.add(new THREE.Mesh(g, M(0x101418,{metalness:.5, roughness:.1, side:THREE.DoubleSide}))); }
+  // --- 前：細いヘッドライト（スモーク）＋全幅のライトバー＋中央エンブレム
+  for(const s of [1,-1]) strip('f', s>0?0.30:-0.80, s>0?0.80:-0.30, 0.775, 0.85, smokeM);
+  strip('f', -0.80, 0.80, 0.818, 0.831, ledW, 0.010);
+  box(C,x(frontD(0)+0.012),x(frontD(0)-0.014),0.78,0.87,-0.085,0.085,chromeM);          // エンブレム（台座のみ）
+  // 角から縦に下りるブレード状のLED（前の角）
+  for(const s of [1,-1]) patch('f', (u,v) => [s*(0.772 + 0.03*u + (v-0.5)*0.022), 0.48 + 0.36*u], 12, 1, ledW, 0.010);
+  // ロアグリル（黒地に横桟）・ナンバーベース・リップ
+  strip('f', -0.66, 0.66, 0.29, 0.52, M(0x0e0f11,{roughness:.6, side:THREE.DoubleSide}), 0.006);
+  for(let y=0.31; y<0.51; y+=0.032) strip('f', -0.64, 0.64, y, y+0.012, slatM, 0.012);
+  box(C,x(frontD(0)-0.016),x(frontD(0)+0.016),0.40,0.56,-0.20,0.20,M(0x1b1c1e,{roughness:.4}));
+  // --- 後ろ：全幅の赤いライトバー・角の斜めのランプ・下の反射板・横桟・ナンバーベース
+  strip('r', -0.84, 0.84, 0.985, 1.005, ledR, 0.010);
+  for(const s of [1,-1]){
+    patch('r', (u,v) => [s*(0.83 - 0.12*u + (v-0.5)*0.026), 0.995 - 0.26*u], 10, 1, ledR, 0.010);
+    patch('r', (u,v) => [s*(0.78 + (v-0.5)*0.03), 0.40 + 0.15*u], 3, 1, ledR, 0.010);
+  }
+  strip('r', -0.62, 0.62, 0.30, 0.47, M(0x0e0f11,{roughness:.6, side:THREE.DoubleSide}), 0.006);
+  for(let y=0.32; y<0.46; y+=0.03) strip('r', -0.60, 0.60, y, y+0.011, slatM, 0.012);
+  box(C,x(rearD(0)+0.012),x(rearD(0)-0.016),0.63,0.76,-0.18,0.18,M(0x1b1c1e,{roughness:.4}));
+  // タイヤハウスの内側（黒）
+  for(const c of [WF,WR]){ const w = new THREE.Mesh(new THREE.CylinderGeometry(AR-0.01,AR-0.01,1.62,24,1,true,Math.PI/2,Math.PI), blackM);
+    w.position.set(x(c), WY, 0); w.rotation.x = Math.PI/2; C.add(w); }
+  // ドアミラー（黒・全幅には含まない）
+  for(const s of [1,-1]){                                            // ドアミラー（丸みのある黒いハウジング＋支柱）
+    const mr = add(C,new THREE.SphereGeometry(1,20,12),blackM,x(1.68),1.17,s*0.95); mr.scale.set(0.12,0.075,0.15);
+    box(C,x(1.66),x(1.56),1.09,1.13,s>0?0.76:-0.86,s>0?0.86:-0.76,blackM); }
+  // タイヤ・ホイール（黒地に銀の削り出しスポーク）
+  const CW = new THREE.Group(); CW.position.set(-L/2, 0, 0); car.add(CW);                          // タイヤ・ホイールは車体と別の部品
+  const tireM = M(0x161616,{roughness:.9}), rimM = M(0x1e2023,{metalness:.5, roughness:.35}), spokeM = M(0xc3c7cb,{metalness:.85, roughness:.2});
+  for(const [d,tw] of [[WF,0.7725],[WR,0.775]]) for(const s of [1,-1]){
+    const t = add(CW,new THREE.CylinderGeometry(WY,WY,0.235,36),tireM,x(d),WY,s*tw); t.rotation.x = Math.PI/2;
+    const r = add(CW,new THREE.CylinderGeometry(0.235,0.235,0.24,28),rimM,x(d),WY,s*tw); r.rotation.x = Math.PI/2;
+    for(let k=0;k<10;k++){ const ang = k*2*Math.PI/10 + (k%2?0.12:0);
+      const sp = add(CW,new THREE.BoxGeometry(0.19,0.018,0.012),spokeM,x(d)+Math.cos(ang)*0.125,WY+Math.sin(ang)*0.125,s*(tw+0.125)); sp.rotation.z = ang; }
+    add(CW,new THREE.CylinderGeometry(0.045,0.045,0.03,16),M(0x2a2c2f,{metalness:.6}),x(d),WY,s*(tw+0.126)).rotation.x = Math.PI/2;
+  }
+  // ドアの見切り線・ドアハンドル
+  const lineM = M(0x6b8f93,{roughness:.5});
+  for(const d of [1.47, 2.55, 3.45]){ const yb = Math.max(YBf(d), arch(d)), hw = surfZ(d,0.8), top = 1.06;
+    for(const s of [1,-1]) box(C,x(d)-0.004,x(d)+0.004,yb+0.16,top,s>0?hw-0.005:-hw-0.004,s>0?hw+0.004:-hw+0.005,lineM); }
+  { const hz = surfZ(2.30,0.97); for(const s of [1,-1]) box(C,x(2.36),x(2.18),0.958,0.976,s>0?hz-0.004:-hz-0.01,s>0?hz+0.01:-hz+0.004,lineM); }
+  // 充電リッド（左側：前フェンダーとリアクォーター）
+  for(const [d1,d2,y1,y2] of [[1.22,1.42,0.90,1.02],[3.92,4.10,0.96,1.06]]){ const hz = surfZ((d1+d2)/2,(y1+y2)/2);
+    for(const [a,b,c,e] of [[d1,d2,y1,y1+0.008],[d1,d2,y2-0.008,y2],[d1,d1+0.008,y1,y2],[d2-0.008,d2,y1,y2]]) box(C,x(b),x(a),c,e,-hz-0.006,-hz+0.004,lineM); }
+  try { mergeLocal(C); mergeLocal(CW); } catch(err){ __showErr('車の部品の統合: '+err.message); }
+}
+const CAR_HOME = {x:-2.2, z:4.14, ry:Math.PI/2};
+function placeCarHome(){ scene.updateMatrixWorld(true); car.position.set(CAR_HOME.x, ROAD+0.025, CAR_HOME.z); car.rotation.y = CAR_HOME.ry; dropCar(); }
+const DOWN = new THREE.Vector3(0,-1,0), tmpV = new THREE.Vector3();
+function dropCar(){   // 車の下の地面の高さに合わせる
+  const hs = [];
+  for(const [dx,dz] of [[0,0],[1.4,0.6],[1.4,-0.6],[-1.4,0.6],[-1.4,-0.6]]){
+    const c = Math.cos(car.rotation.y), sn = Math.sin(car.rotation.y);
+    const x = car.position.x + dx*c + dz*sn, z = car.position.z - dx*sn + dz*c;
+    ray.set(tmpV.set(x, 5, z), DOWN); ray.far = 20;
+    const h = ray.intersectObjects([site], true).find(h => visibleChain(h.object));
+    if(h) hs.push(h.point.y);
+  }
+  car.position.y = hs.length ? Math.max(...hs) : ROAD;
+}
+try { placeCarHome(); } catch(err){ __showErr('車の配置: '+err.message); }
+
+// ---------- 日当たり ----------
+const CITIES = [['札幌',43.06,141.35],['仙台',38.27,140.87],['新潟',37.92,139.04],['東京',35.68,139.77],['金沢',36.56,136.66],['富山',36.70,137.21],['名古屋',35.18,136.91],['大阪',34.69,135.50],['広島',34.39,132.46],['高松',34.34,134.05],['福岡',33.59,130.40],['鹿児島',31.60,130.56],['那覇',26.21,127.68]];
+const NORTH = 9.4*Math.PI/180;     // 図面の上方向から真北へ時計回り 9.4°（方位記号より）
+const sunSt = {city:3, doy:1, min:13*60, play:false};
+{ const d = new Date(); sunSt.doy = Math.min(365, Math.floor((d - new Date(d.getFullYear(),0,0))/864e5)); }
+function sunPos(lat, lon, doy, minutes){
+  const rad = Math.PI/180, g = 2*Math.PI/365*(doy-1+(minutes/60-12)/24);
+  const decl = 0.006918-0.399912*Math.cos(g)+0.070257*Math.sin(g)-0.006758*Math.cos(2*g)+0.000907*Math.sin(2*g)-0.002697*Math.cos(3*g)+0.00148*Math.sin(3*g);
+  const eqt = 229.18*(0.000075+0.001868*Math.cos(g)-0.032077*Math.sin(g)-0.014615*Math.cos(2*g)-0.040849*Math.sin(2*g));
+  const ha = ((minutes + eqt + 4*lon - 540)/4 - 180)*rad, phi = lat*rad;
+  const alt = Math.asin(Math.sin(phi)*Math.sin(decl)+Math.cos(phi)*Math.cos(decl)*Math.cos(ha));
+  const az = Math.atan2(-Math.cos(decl)*Math.sin(ha), Math.sin(decl)*Math.cos(phi)-Math.cos(decl)*Math.sin(phi)*Math.cos(ha));
+  return {alt, az};
+}
+const fmtT = m => `${Math.floor(m/60)}:${String(Math.round(m%60)).padStart(2,'0')}`;
+const fmtD = d => { const dt = new Date(2026,0,d); return `${dt.getMonth()+1}月${dt.getDate()}日`; };
+const dirName = a => { const n=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西']; return n[Math.round(((a%360)+360)%360/22.5)%16]; };
+const skyDay = new THREE.Color(0xdfe7ee), skyLow = new THREE.Color(0xf0d2b0), skyNight = new THREE.Color(0x2b3442);
+let hemi = null; scene.traverse(o => { if(o.isHemisphereLight) hemi = o; });
+function applySun(){
+  const [, lat, lon] = CITIES[sunSt.city];
+  const {alt, az} = sunPos(lat, lon, sunSt.doy, sunSt.min);
+  const Nx = Math.sin(NORTH), Nz = -Math.cos(NORTH), Ex = Math.cos(NORTH), Ez = Math.sin(NORTH);
+  const h = Math.cos(alt), dx = h*(Math.sin(az)*Ex + Math.cos(az)*Nx), dz = h*(Math.sin(az)*Ez + Math.cos(az)*Nz), dy = Math.sin(alt);
+  sun.position.set(3+dx*40, Math.max(dy,0.02)*40, 3+dz*40);
+  const up = Math.max(0, Math.sin(alt));
+  sun.intensity = alt > 0 ? 0.4 + 1.6*Math.min(1, up*2.2) : 0;
+  if(hemi) hemi.intensity = 0.35 + 0.85*Math.min(1, up*2);
+  const bg = alt <= 0 ? skyNight : (up < 0.25 ? skyLow.clone().lerp(skyDay, up/0.25) : skyDay);
+  scene.background.copy(bg); scene.fog.color.copy(bg);
+  setText('sInfo', alt > 0 ? `太陽の高さ ${(alt*180/Math.PI).toFixed(1)}°／方位 ${dirName(az*180/Math.PI)}（${((az*180/Math.PI+360)%360).toFixed(0)}°）` : '日の出前・日の入り後です');
+  setText('sDayL', fmtD(sunSt.doy)); setText('sTimeL', fmtT(sunSt.min));
+}
+function riseSet(){
+  const [, lat, lon] = CITIES[sunSt.city]; let r = null, st = null, prev = null;
+  for(let m=0; m<=1440; m+=2){ const a = sunPos(lat, lon, sunSt.doy, m).alt*180/Math.PI + 0.833;
+    if(prev!==null){ if(prev<0 && a>=0) r = m; if(prev>=0 && a<0) st = m; } prev = a; }
+  setText('sunRiseSet', r!==null && st!==null ? `日の出 ${fmtT(r)}／日の入り ${fmtT(st)}` : '');
+}
+function setText(id, t){ const el = document.getElementById(id); if(el) el.textContent = t; }
+try { applySun(); } catch(err){ __showErr('日当たり: '+err.message); }
+
+// ---------- 一人称（歩いて見る） ----------
+const walk = {on:false, foot:0, x:0, z:0, yaw:0, pitch:0, mx:0, my:0, keys:{}, saved:null};
+const EYE = 1.5, RAD = 0.25, STEP = 0.32;
+let colliders = [];
+function collect(){ colliders = []; scene.traverse(o => { if(o.isMesh) colliders.push(o); }); }
+function hitList(origin, dir, far){
+  ray.set(origin, dir); ray.far = far;
+  return ray.intersectObjects(colliders, false).filter(h => visibleChain(h.object));
+}
+function groundAt(x, z, foot){
+  const hs = hitList(tmpV.set(x, foot+STEP+0.05, z), DOWN, 30);
+  return hs.length ? hs[0].point.y : null;
+}
+function blocked(x, z, foot, dx, dz, dist){
+  const len = Math.hypot(dx,dz); if(len < 1e-6) return false;
+  const d = new THREE.Vector3(dx/len, 0, dz/len);
+  for(const hgt of [STEP+0.1, 1.0, EYE+0.1]){
+    const hs = hitList(new THREE.Vector3(x, foot+hgt, z), d, dist+RAD);
+    if(hs.length) return true;
+  }
+  return false;
+}
+const WALK_PTS = {porch:[-0.55,ROAD,2.4,Math.PI], hall:[2.6,FL1,5.0,-Math.PI/2], dk:[4.8,FL1,3.3,Math.PI*0.15], f2:[0.5,FL2,4.6,-Math.PI/2], park:[-2.2,ROAD,0.6,Math.PI]};
+function walkTo(k){ const [x,y,z,yaw] = WALK_PTS[k]; walk.x = x; walk.z = z; walk.yaw = yaw; walk.pitch = 0;
+  const g = groundAt(x, z, y+1); walk.foot = g!==null && g < y+1.2 ? g : y; }
+function setWalk(on){
+  walk.on = on; scene.updateMatrixWorld(true);
+  document.getElementById('walkUI').classList.toggle('hidden', !on);
+  document.getElementById('bar').classList.toggle('hidden', on);
+  document.getElementById('top').classList.toggle('hidden', on);
+  document.getElementById('hint').classList.add('hidden');
+  if(on){
+    walk.saved = {p:camera.position.clone(), t:controls.target.clone(), mode};
+    setMode('ext'); collect(); controls.enabled = false;
+    camera.fov = 70; camera.updateProjectionMatrix(); camera.rotation.order = 'YXZ';
+    walkTo('porch');
+  } else {
+    controls.enabled = true; camera.fov = 40; camera.updateProjectionMatrix();
+    if(walk.saved){ setMode(walk.saved.mode); camera.position.copy(walk.saved.p); controls.target.copy(walk.saved.t); }
+    controls.update();
+  }
+}
+function walkStep(dt){
+  const sp = 1.4*dt;
+  let f = walk.my, r = walk.mx;
+  if(walk.keys.KeyW||walk.keys.ArrowUp) f += 1; if(walk.keys.KeyS||walk.keys.ArrowDown) f -= 1;
+  if(walk.keys.KeyD||walk.keys.ArrowRight) r += 1; if(walk.keys.KeyA||walk.keys.ArrowLeft) r -= 1;
+  const sy = Math.sin(walk.yaw), cy = Math.cos(walk.yaw);
+  const dx = (-sy*f + cy*r)*sp, dz = (-cy*f - sy*r)*sp;
+  // 壁にぶつかったら止まる（x・z を別々に試して壁沿いに滑る）
+  if(dx && !blocked(walk.x, walk.z, walk.foot, dx, 0, Math.abs(dx))) walk.x += dx;
+  if(dz && !blocked(walk.x, walk.z, walk.foot, 0, dz, Math.abs(dz))) walk.z += dz;
+  const g = groundAt(walk.x, walk.z, walk.foot);
+  if(g!==null){ walk.foot = g > walk.foot ? g : Math.max(g, walk.foot - 3*dt); }
+  camera.position.set(walk.x, walk.foot+EYE, walk.z);
+  camera.rotation.set(walk.pitch, walk.yaw, 0);
+}
+// スティック
+{
+  const joy = document.getElementById('joy'), knob = document.getElementById('knob'); let id = null, cx = 0, cy = 0;
+  joy.addEventListener('pointerdown', e => { id = e.pointerId; joy.setPointerCapture(id); const r = joy.getBoundingClientRect(); cx = r.left+r.width/2; cy = r.top+r.height/2; move(e); });
+  const move = e => { if(e.pointerId!==id) return; let x = e.clientX-cx, y = e.clientY-cy; const l = Math.hypot(x,y), m = 45; if(l>m){ x*=m/l; y*=m/l; }
+    knob.style.transform = `translate(${x}px,${y}px)`; walk.mx = x/m; walk.my = -y/m; };
+  joy.addEventListener('pointermove', move);
+  const end = e => { if(e.pointerId!==id) return; id = null; knob.style.transform = ''; walk.mx = walk.my = 0; };
+  joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+}
+addEventListener('keydown', e => { if(walk.on) walk.keys[e.code] = true; });
+addEventListener('keyup', e => { walk.keys[e.code] = false; });
+document.getElementById('walkExit').onclick = () => setWalk(false);
+document.querySelectorAll('#walkTop [data-w]').forEach(b => b.onclick = () => walkTo(b.dataset.w));
+
+// ---------- 画面のタッチ操作（開閉・車のドラッグ・見回し） ----------
+let down = null, carDrag = null, furnDrag = null;
+const plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0), hitP = new THREE.Vector3();
+renderer.domElement.addEventListener('pointerdown', e => {
+  if(!e.isPrimary){ down = null; return; }
+  down = {x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, t:performance.now(), id:e.pointerId};
+  if(walk.on) return;
+  if(!document.getElementById('furnPanel').classList.contains('hidden')){
+    const h = pick(e), it = h && furnOf(h.object);
+    if(it){
+      e.stopImmediatePropagation(); controls.enabled = false; selectFurn(it);
+      plane.constant = -(it.floor===0 ? it.y : it.floor===2 ? FL2 : FL1); ray.ray.intersectPlane(plane, hitP);
+      furnDrag = {it, ox: it.x - hitP.x, oz: it.z - hitP.z}; renderer.domElement.setPointerCapture(e.pointerId);
+    }
+    return;
+  }
+  if(document.getElementById('carPanel').classList.contains('hidden')) return;
+  const h = pick(e);
+  if(h && isCarPart(h.object)){
+    e.stopImmediatePropagation(); controls.enabled = false;
+    plane.constant = -car.position.y; ray.ray.intersectPlane(plane, hitP);
+    carDrag = {ox: car.position.x - hitP.x, oz: car.position.z - hitP.z};
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+}, {capture:true});
+renderer.domElement.addEventListener('pointermove', e => {
+  if(!down || e.pointerId!==down.id) return;
+  if(furnDrag){
+    ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc, camera);
+    if(ray.ray.intersectPlane(plane, hitP)){ const it = furnDrag.it; it.x = hitP.x + furnDrag.ox; it.z = hitP.z + furnDrag.oz; it.obj.position.x = it.x; it.obj.position.z = it.z; if(it.floor===0){ it.y = groundY(it.x, it.z); it.obj.position.y = it.y+0.002; } updSel(); }
+  } else if(carDrag){
+    ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc, camera);
+    if(ray.ray.intersectPlane(plane, hitP)){ car.position.x = hitP.x + carDrag.ox; car.position.z = hitP.z + carDrag.oz; dropCar(); plane.constant = -car.position.y; }
+  } else if(walk.on){
+    walk.yaw -= (e.clientX-down.lx)*0.005; walk.pitch = Math.max(-1.2, Math.min(1.2, walk.pitch - (e.clientY-down.ly)*0.005));
+  }
+  down.lx = e.clientX; down.ly = e.clientY;
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!down || e.pointerId!==down.id) return;
+  const moved = Math.hypot(e.clientX-down.x, e.clientY-down.y), dt = performance.now()-down.t; down = null;
+  if(carDrag){ carDrag = null; controls.enabled = !walk.on; return; }
+  if(furnDrag){ furnDrag = null; controls.enabled = !walk.on; saveFurn(); return; }
+  if(moved > 8 || dt > 450) return;
+  const h = pick(e);
+  if(h && h.object.userData.toggle){ const T = h.object.userData.toggle; T.target = T.target ? 0 : 1; if(T.target && T.partner) T.partner.target = 0; syncButtons(); }
+});
+
+// ---------- 風通しシミュレーション（2次元・格子ボルツマン法 D2Q9） ----------
+// 選んだ階の床上1.0mの高さで平面を切り、壁・家具を障害物、開いている窓・ドアを通り道として計算する簡易モデル
+const WIND = {on:false, floor:1, dir:4, speed:3, running:false};
+const DX = 0.125, GX0 = -4, GZ0 = -3, NXg = 128, NZg = 104, NN = NXg*NZg;
+const Wq = [4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36], CXq = [0,1,0,-1,0,1,-1,-1,1], CZq = [0,0,1,0,-1,1,1,-1,-1], OPPq = [0,3,4,1,2,7,8,5,6];
+let fA = new Float32Array(NN*9), fB = new Float32Array(NN*9);
+const solidG = new Uint8Array(NN), uxG = new Float32Array(NN), uzG = new Float32Array(NN);
+const U0 = 0.07, TAU = 0.58;
+const DIRS = [['北',0],['北東',45],['東',90],['南東',135],['南',180],['南西',225],['西',270],['北西',315]];
+function windVec(){ // 風が「吹いてくる」方位 → 流れの向き（ワールド x,z）
+  const a = DIRS[WIND.dir][1]*Math.PI/180 + Math.PI;   // 吹いていく方向
+  const Nx = Math.sin(NORTH), Nz = -Math.cos(NORTH), Ex = Math.cos(NORTH), Ez = Math.sin(NORTH);
+  return [Math.sin(a)*Ex + Math.cos(a)*Nx, Math.sin(a)*Ez + Math.cos(a)*Nz];
+}
+function feq(k, rho, ux, uz){ const cu = 3*(CXq[k]*ux + CZq[k]*uz); return Wq[k]*rho*(1 + cu + 0.5*cu*cu - 1.5*(ux*ux+uz*uz)); }
+function cellRange(x1,x2,z1,z2){ return [Math.max(0,Math.floor((x1-GX0)/DX)), Math.min(NXg-1,Math.floor((x2-GX0)/DX - 1e-6)), Math.max(0,Math.floor((z1-GZ0)/DX)), Math.min(NZg-1,Math.floor((z2-GZ0)/DX - 1e-6))]; }
+function markRect(x1,x2,z1,z2,v){
+  // 薄い壁も途切れないよう、セルと少しでも重なれば塗る
+  const [i1,i2,j1,j2] = cellRange(x1,x2,z1,z2);
+  for(let j=j1;j<=j2;j++) for(let i=i1;i<=i2;i++) solidG[j*NXg+i] = v;
+}
+function buildSolid(){
+  const fl = WIND.floor===1 ? FL1 : FL2, y = fl + 1.0;
+  solidG.fill(0);
+  for(const [x1,x2,y1,y2,z1,z2,g] of OBST){
+    if(g===g2 && WIND.floor===1) continue;
+    if(g===g1 && WIND.floor===2) continue;
+    if(g===nb && !nb.visible) continue;
+    if(y1 <= y && y2 >= y) markRect(x1,x2,z1,z2,1);
+  }
+  // 開口：開いていれば通り道、閉まっていれば壁（窓の高さに関係なく、平面に投影して扱う）
+  for(const op of OPEN){
+    if(op.g !== (WIND.floor===1 ? g1 : g2)) continue;
+    const o = op.o, th = op.t/2 + 0.08;
+    const rect = (a,b,v) => op.axis==='x' ? markRect(a,b,op.f-th,op.f+th,v) : markRect(op.f-th,op.f+th,a,b,v);
+    let open = 1;
+    if(o.__S && o.__S.t > 0.5) open = 0;                       // シャッターが閉まっている
+    else if(o.k==='win2') open = (o.__T && o.__T.t > 0.5) || (o.__T1 && o.__T1.t > 0.5) ? 1 : 0;
+    else if(o.k==='win' || o.k==='door') open = o.__T && o.__T.t > 0.5 ? 1 : 0;
+    else if(o.k==='open' && o.door) open = o.door.__T && o.door.__T.t > 0.5 ? 1 : 0;
+    if(!open){ rect(o.a,o.b,1); continue; }
+    if(o.k==='win2'){ const m = (o.a+o.b)/2, L = o.__T1 && o.__T1.t > 0.5;   // 引違い：開けた側の半分だけが通る
+      rect(o.a, m, L ? 0 : 1); rect(m, o.b, L ? 1 : 0); }
+    else rect(o.a+0.02, o.b-0.02, 0);
+  }
+  // 外周は流入・流出境界
+  for(let i=0;i<NXg;i++){ solidG[i] = 0; solidG[(NZg-1)*NXg+i] = 0; }
+  for(let j=0;j<NZg;j++){ solidG[j*NXg] = 0; solidG[j*NXg+NXg-1] = 0; }
+}
+function initFlow(){
+  const [vx,vz] = windVec(), ux = U0*vx, uz = U0*vz;
+  for(let n=0;n<NN;n++){
+    const x = GX0 + ((n%NXg)+0.5)*DX, z = GZ0 + (Math.floor(n/NXg)+0.5)*DX;
+    const still = solidG[n] || (x>-0.1 && x<8.1 && z>-0.1 && z<6.1);   // 室内は無風から始める
+    for(let k=0;k<9;k++) fA[n*9+k] = feq(k,1, still?0:ux, still?0:uz);
+  }
+}
+function lbmStep(){
+  const [vx,vz] = windVec(), bx = U0*vx, bz = U0*vz, om = 1/TAU;
+  for(let j=0;j<NZg;j++) for(let i=0;i<NXg;i++){
+    const n = j*NXg+i, b = n*9;
+    if(solidG[n]){ uxG[n]=uzG[n]=0; continue; }
+    let rho=0, mx=0, mz=0;
+    for(let k=0;k<9;k++){ const f = fA[b+k]; rho+=f; mx+=f*CXq[k]; mz+=f*CZq[k]; }
+    let ux = mx/rho, uz = mz/rho;
+    const edge = i===0||j===0||i===NXg-1||j===NZg-1;
+    if(edge){ rho = 1; ux = bx; uz = bz; }
+    uxG[n] = ux; uzG[n] = uz;
+    for(let k=0;k<9;k++){
+      const fe = feq(k,rho,ux,uz), fp = edge ? fe : fA[b+k] + om*(fe - fA[b+k]);
+      const ni = i+CXq[k], nj = j+CZq[k];
+      if(ni<0||nj<0||ni>=NXg||nj>=NZg) continue;
+      const m = nj*NXg+ni;
+      if(solidG[m]) fB[b+OPPq[k]] = fp; else fB[m*9+k] = fp;
+    }
+  }
+  const t = fA; fA = fB; fB = t;
+}
+// 粒子の流れ（線で表示）
+const NP = 900;
+const pPos = new Float32Array(NP*2), pAge = new Float32Array(NP);
+const lineGeo = new THREE.BufferGeometry();
+const linePos = new Float32Array(NP*6), lineCol = new Float32Array(NP*6);
+lineGeo.setAttribute('position', new THREE.BufferAttribute(linePos,3));
+lineGeo.setAttribute('color', new THREE.BufferAttribute(lineCol,3));
+const windLines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, opacity:.95}));
+windLines.frustumCulled = false; windLines.visible = false; scene.add(windLines);
+function sampleU(x,z){
+  const fx = (x-GX0)/DX-0.5, fz = (z-GZ0)/DX-0.5, i = Math.floor(fx), j = Math.floor(fz);
+  if(i<0||j<0||i>=NXg-1||j>=NZg-1) return [0,0,1];
+  const tx = fx-i, tz = fz-j, n = j*NXg+i;
+  const L = (a,b,c,d) => (a*(1-tx)+b*tx)*(1-tz) + (c*(1-tx)+d*tx)*tz;
+  return [L(uxG[n],uxG[n+1],uxG[n+NXg],uxG[n+NXg+1]), L(uzG[n],uzG[n+1],uzG[n+NXg],uzG[n+NXg+1]), solidG[n]];
+}
+function respawn(p){
+  const inside = p % 3 !== 0;   // 2/3 は家の中から
+  for(let tries=0; tries<20; tries++){
+    const x = inside ? Math.random()*8 : GX0 + Math.random()*NXg*DX, z = inside ? Math.random()*6 : GZ0 + Math.random()*NZg*DX;
+    const i = Math.floor((x-GX0)/DX), j = Math.floor((z-GZ0)/DX);
+    if(i>=0&&j>=0&&i<NXg&&j<NZg && !solidG[j*NXg+i]){ pPos[p*2]=x; pPos[p*2+1]=z; pAge[p]=Math.random()*3; return; }
+  }
+  pPos[p*2] = GX0+0.5; pPos[p*2+1] = GZ0+0.5;
+}
+function windParticles(dt){
+  const y = (WIND.floor===1 ? FL1 : FL2) + 1.0, sc = WIND.speed/U0;      // 実際の風速 m/s に換算
+  for(let p=0;p<NP;p++){
+    const [ux,uz,s] = sampleU(pPos[p*2], pPos[p*2+1]);
+    pAge[p] += dt;
+    if(s || pAge[p] > 6){ respawn(p); continue; }
+    const vx = ux*sc, vz = uz*sc, sp = Math.hypot(vx,vz);
+    const x0 = pPos[p*2], z0 = pPos[p*2+1];
+    pPos[p*2] += vx*dt*0.6; pPos[p*2+1] += vz*dt*0.6;
+    const tail = 0.12 + Math.min(sp,4)*0.08, l = sp>1e-4 ? tail/sp : 0;
+    linePos.set([x0 - vx*l, y, z0 - vz*l, x0, y, z0], p*6);
+    const t = Math.min(1, sp/WIND.speed);                                   // 外の風に対する比率で色分け
+    const c = t < 0.5 ? [0.2, 0.45+t, 1-t] : [Math.min(1,(t-0.5)*2+0.3), 1-(t-0.5)*1.2, 0.25];
+    lineCol.set([...c, ...c], p*6);
+  }
+  lineGeo.attributes.position.needsUpdate = true; lineGeo.attributes.color.needsUpdate = true;
+}
+function indoorRatio(){
+  let s=0, c=0;
+  const [i1,i2,j1,j2] = cellRange(0.1,7.9,0.1,5.9);
+  for(let j=j1;j<=j2;j++) for(let i=i1;i<=i2;i++){ const n=j*NXg+i; if(solidG[n]) continue; s += Math.hypot(uxG[n],uzG[n]); c++; }
+  return c ? s/c/U0 : 0;
+}
+let windSteps = 0;
+function windRestart(){ buildSolid(); initFlow(); windSteps = 0; for(let p=0;p<NP;p++) respawn(p); }
+function windFrame(dt){
+  if(!WIND.on) return;
+  if(windSteps % 30 === 0) buildSolid();               // 窓やドアの開け閉めを反映
+  for(let s=0;s<4;s++){ lbmStep(); windSteps++; }
+  windParticles(dt);
+  if(windSteps % 40 < 4){
+    const r = indoorRatio();
+    setText('wInfo', `室内の平均風速：外の風の約${Math.round(r*100)}%（外 ${WIND.speed}m/s → 約${(r*WIND.speed).toFixed(1)}m/s）`);
+  }
+}
+
+// ---------- 家具の試し置き ----------
+const FURN = [
+  // [名前, 幅W, 奥行D, 高さH(m), 種類]
+  ['ソファ（3人掛け）',1.90,0.85,0.80,'sofa'], ['ソファ（2人掛け）',1.50,0.85,0.80,'sofa'],
+  ['ダイニングセット（4人）',1.35,0.80,0.72,'dining'], ['ダイニングチェア',0.45,0.50,0.80,'chair'],
+  ['ローテーブル',1.00,0.50,0.40,'table'], ['テレビボード＋55型TV',1.50,0.40,0.45,'tv'],
+  ['ベッド（シングル）',0.98,2.00,0.45,'bed'], ['ベッド（セミダブル）',1.22,2.00,0.45,'bed'],
+  ['ベッド（ダブル）',1.40,2.00,0.45,'bed'], ['ベッド（クイーン）',1.60,2.00,0.45,'bed'],
+  ['デスク＋チェア',1.20,0.60,0.72,'desk'], ['本棚',0.80,0.30,1.80,'shelf'],
+  ['タンス',1.00,0.45,1.20,'chest'], ['ラグ',2.00,1.40,0.01,'rug'], ['観葉植物',0.45,0.45,1.40,'plant'],
+  ['自転車（27インチ・シティサイクル／屋外）',1.88,0.58,1.08,'bike'],
+];
+const OUTDOOR = new Set(['bike']);   // 地面に置くもの
+const furnGroup1 = new THREE.Group(), furnGroup2 = new THREE.Group(), furnOut = new THREE.Group(); g1.add(furnGroup1); g2.add(furnGroup2); scene.add(furnOut);
+// 屋外の地面の高さ（敷地・道路・ポーチなどの一番上の面）
+function groundY(x, z){ const rc = new THREE.Raycaster(new THREE.Vector3(x, 3, z), new THREE.Vector3(0,-1,0), 0, 6);
+  const h = rc.intersectObjects([site], true).filter(h => h.object.isMesh)[0]; return h ? h.point.y : 0; }
+const fabricM = M(0x8a8f96,{roughness:.95}), fabric2M = M(0x6f7a87,{roughness:.95}), legM = M(0x2b2b2b,{roughness:.5});
+const lightWoodM = M(0xcaa77c,{roughness:.6}), whiteFM = M(0xf2f0eb,{roughness:.6}), sheetM = M(0xf4f1ea,{roughness:.9}), screenM = M(0x111214,{roughness:.2,metalness:.3});
+const rugM = M(0xb9a88f,{roughness:1}), potM = M(0xd8d2c6), leafFM = M(0x5f8a4a,{roughness:.9});
+let furnSel = null, furnId = 0;
+const selBox = new THREE.Mesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshBasicMaterial({color:0x2d8cff, wireframe:true}));
+selBox.visible = false; scene.add(selBox);
+function buildFurn(item){
+  const [ , W, D, H, kind] = [item.name, item.w, item.d, item.h, item.kind];
+  const G = new THREE.Group(); G.userData.furn = item;
+  const b = (x1,x2,y1,y2,z1,z2,mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(x2-x1,y2-y1,z2-z1),mat); m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2); m.castShadow = m.receiveShadow = true; G.add(m); };
+  const w = W/2, d = D/2;   // 原点は床の中心。奥（-z）が背もたれ・壁側
+  if(kind==='sofa'){ b(-w,w,0.08,0.42,-d,d,fabricM); b(-w,w,0.42,H,-d,-d+0.2,fabricM); b(-w,-w+0.16,0.42,0.62,-d,d,fabricM); b(w-0.16,w,0.42,0.62,-d,d,fabricM); b(-w+0.16,w-0.16,0.42,0.5,-d+0.2,d,fabric2M); }
+  else if(kind==='dining'){ b(-w,w,H-0.04,H,-d,d,lightWoodM); for(const [x,z] of [[-w+0.05,-d+0.05],[w-0.05,-d+0.05],[-w+0.05,d-0.05],[w-0.05,d-0.05]]) b(x-0.03,x+0.03,0,H-0.04,z-0.03,z+0.03,lightWoodM);
+    for(const sx of [-W/4, W/4]) for(const sz of [-1,1]){ const cz = sz*(d+0.22); b(sx-0.22,sx+0.22,0.42,0.46,cz-0.21,cz+0.21,lightWoodM); const bz = sz*(d+0.42); b(sx-0.22,sx+0.22,0.46,0.85,bz-0.02,bz+0.02,lightWoodM); for(const lx of [-0.19,0.19]) for(const lz of [-0.18,0.18]) b(sx+lx-0.015,sx+lx+0.015,0,0.42,cz+lz-0.015,cz+lz+0.015,lightWoodM); } }
+  else if(kind==='chair'){ b(-w,w,0.42,0.46,-d,d,lightWoodM); b(-w,w,0.46,H,-d,-d+0.04,lightWoodM); for(const lx of [-w+0.03,w-0.03]) for(const lz of [-d+0.03,d-0.03]) b(lx-0.015,lx+0.015,0,0.42,lz-0.015,lz+0.015,lightWoodM); }
+  else if(kind==='table'){ b(-w,w,H-0.04,H,-d,d,lightWoodM); for(const lx of [-w+0.05,w-0.05]) for(const lz of [-d+0.05,d-0.05]) b(lx-0.025,lx+0.025,0,H-0.04,lz-0.025,lz+0.025,lightWoodM); }
+  else if(kind==='tv'){ b(-w,w,0.05,H,-d,d,lightWoodM); b(-0.615,0.615,H+0.06,H+0.78,-0.03,0.01,screenM); b(-0.15,0.15,H,H+0.06,-0.1,0.05,legM); }
+  else if(kind==='bed'){ b(-w,w,0,0.25,-d,d,lightWoodM); b(-w+0.02,w-0.02,0.25,H,-d+0.02,d-0.02,sheetM); b(-w,w,0,0.85,-d,-d+0.05,lightWoodM); b(-w+0.1,w-0.1,H,H+0.12,-d+0.1,-d+0.5,whiteFM); b(-w+0.02,w-0.02,H,H+0.04,-d+0.7,d-0.05,fabric2M); }
+  else if(kind==='desk'){ b(-w,w,H-0.03,H,-d,d,lightWoodM); b(-w,-w+0.03,0,H-0.03,-d,d,lightWoodM); b(w-0.03,w,0,H-0.03,-d,d,lightWoodM); b(-0.26,0.26,0.42,0.5,d+0.05,d+0.55,legM); b(-0.26,0.26,0.5,1.0,d+0.5,d+0.55,legM); b(-0.03,0.03,0,0.42,d+0.27,d+0.33,legM); }
+  else if(kind==='shelf'){ for(const y of [0,0.36,0.72,1.08,1.44,H-0.02]) b(-w,w,y,y+0.02,-d,d,whiteFM); b(-w,-w+0.02,0,H,-d,d,whiteFM); b(w-0.02,w,0,H,-d,d,whiteFM); b(-w,w,0,H,-d,-d+0.01,whiteFM); }
+  else if(kind==='chest'){ b(-w,w,0.05,H,-d,d,lightWoodM); for(let y=0.15; y<H-0.1; y+=0.25) b(-0.1,0.1,y,y+0.025,d,d+0.02,legM); }
+  else if(kind==='rug'){ b(-w,w,0,Math.max(H,0.01),-d,d,rugM); }
+  else if(kind==='bike'){   // 標準のシティサイクル（27インチ）：全長1,880・ハンドル幅580・高さ1,080。前が +x
+    const frM = M(0xc8ccd0,{metalness:.7, roughness:.3}), tyM = M(0x1c1c1c,{roughness:.9}), blM = M(0x222222,{roughness:.5}), spM = M(0xd9dcdf,{metalness:.8, roughness:.25});
+    const R = 0.343, wb = 1.13, rx = -wb/2, fx = wb/2;                 // 車輪の半径・軸距
+    const tube = (a, b, r, mat) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), dv = B.clone().sub(A), L = dv.length();
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 8), mat); m.position.copy(A).add(B).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dv.normalize()); m.castShadow = true; G.add(m); return m; };
+    for(const cx of [rx, fx]){
+      const t = new THREE.Mesh(new THREE.TorusGeometry(R-0.018, 0.019, 8, 40), tyM); t.position.set(cx, R, 0); t.castShadow = true; G.add(t);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R-0.04, 0.006, 6, 40), spM); rim.position.set(cx, R, 0); G.add(rim);
+      for(let k=0;k<12;k++){ const a = k/12*Math.PI*2; tube([cx, R, 0], [cx+Math.cos(a)*(R-0.04), R+Math.sin(a)*(R-0.04), (k%2?0.02:-0.02)], 0.0015, spM); }
+      tube([cx, R, -0.05], [cx, R, 0.05], 0.025, spM);              // ハブ
+    }
+    // フレーム（低床のシティサイクル型）
+    const bb = [-0.08, 0.27, 0], seatTop = [-0.28, 0.80, 0], head = [0.42, 0.82, 0], headLo = [0.46, 0.66, 0];
+    tube(bb, [-0.24, 0.72, 0], 0.017, frM);                          // シートチューブ
+    tube(bb, [0.20, 0.36, 0], 0.02, frM); tube([0.20, 0.36, 0], headLo, 0.02, frM);   // ダウンチューブ（U字）
+    tube(headLo, head, 0.022, frM);                                  // ヘッド
+    for(const z of [-0.05, 0.05]){ tube(bb, [rx, R, z], 0.01, frM); tube([-0.24, 0.70, 0], [rx, R, z], 0.009, frM); tube(headLo, [fx, R, z], 0.012, frM); }   // チェーンステー・シートステー・フォーク
+    // サドル・ハンドル・カゴ・泥よけ・チェーンケース・スタンド
+    tube([-0.24, 0.72, 0], seatTop, 0.013, spM);
+    const sad = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.06, 0.17), blM); sad.position.set(-0.30, 0.84, 0); sad.castShadow = true; G.add(sad);
+    tube(head, [0.40, 0.98, 0], 0.012, spM);
+    tube([0.40, 0.98, -0.29], [0.40, 0.98, 0.29], 0.011, spM); tube([0.30, 1.02, -0.29], [0.40, 0.98, -0.20], 0.011, spM); tube([0.30, 1.02, 0.29], [0.40, 0.98, 0.20], 0.011, spM);
+    for(const z of [-0.29, 0.29]) tube([0.22, 1.03, z], [0.32, 1.02, z], 0.017, blM);   // グリップ
+    { const bk = new THREE.Group(); bk.position.set(0.70, 0.80, 0); G.add(bk);
+      const bm = M(0x2a2a2a,{roughness:.5, wireframe:true}); const k = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.25, 0.38, 3, 3, 4), bm); bk.add(k);
+      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.01, 0.38), M(0x2a2a2a)); kb.position.y = -0.125; bk.add(kb); }
+    tube([0.48, 0.80, 0], [0.55, 0.80, 0], 0.01, spM);
+    for(const [cx, a0, a1] of [[rx, 0.15, 2.4], [fx, 0.6, 2.7]]){ const f = new THREE.Mesh(new THREE.TorusGeometry(R+0.03, 0.022, 4, 24, a1-a0), spM); f.rotation.z = a0; f.position.set(cx, R, 0); f.scale.z = 1.6; G.add(f); }
+    const cc = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.15, 0.02), M(0x9aa0a6,{metalness:.5})); cc.position.set(-0.34, 0.30, 0.07); G.add(cc);   // チェーンケース
+    tube([-0.12, 0.27, 0.08], [-0.10, 0.27, 0.19], 0.01, blM); tube([-0.10, 0.27, 0.19], [-0.02, 0.27, 0.19], 0.012, blM);   // ペダル
+    tube([-0.50, 0.30, -0.10], [-0.53, 0.01, -0.13], 0.008, spM); tube([-0.50, 0.30, 0.10], [-0.53, 0.01, 0.13], 0.008, spM);   // 両立スタンド
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), M(0xf4f4f0,{emissive:0x333322})); lamp.position.set(0.57, 0.66, 0); G.add(lamp);
+    G.scale.set(W/1.88, H/1.08, D/0.58);
+  }
+  else if(kind==='plant'){ b(-0.15,0.15,0,0.35,-0.15,0.15,potM); const m = new THREE.Mesh(new THREE.IcosahedronGeometry(Math.min(W,1)*0.6,1),leafFM); m.position.y = H-0.4; m.scale.y = 1.4; m.castShadow = true; G.add(m); }
+  return G;
+}
+function placeFurn(item){
+  const grp = item.floor===0 ? furnOut : item.floor===2 ? furnGroup2 : furnGroup1;
+  if(item.obj) item.obj.parent.remove(item.obj);
+  if(item.floor===0) item.y = groundY(item.x, item.z);
+  const G = buildFurn(item); G.position.set(item.x, item.floor===0 ? item.y+0.002 : item.floor===2 ? FL2 : FL1+0.01, item.z); G.rotation.y = item.ry;
+  grp.add(G); item.obj = G; return G;
+}
+const furnList = [];
+function saveFurn(){ try { localStorage.setItem('shimazu-furn', JSON.stringify(furnList.map(({obj,...r})=>r))); } catch(e){} }
+function loadFurn(){ try { const a = JSON.parse(localStorage.getItem('shimazu-furn')||'[]'); for(const it of a){ furnList.push(it); placeFurn(it); } } catch(e){} }
+function selectFurn(it){
+  furnSel = it; const p = document.getElementById('fSel');
+  if(!it){ selBox.visible = false; p.textContent = '家具をタップすると選択できます'; document.getElementById('fEdit').style.display = 'none'; return; }
+  document.getElementById('fEdit').style.display = 'block';
+  p.textContent = `選択中：${it.name}（${it.floor===0 ? '屋外' : it.floor+'階'}）`;
+  document.getElementById('fW').value = Math.round(it.w*100); document.getElementById('fD').value = Math.round(it.d*100); document.getElementById('fH').value = Math.round(it.h*100);
+  updSel();
+}
+function updSel(){
+  if(!furnSel || !furnSel.obj){ selBox.visible = false; return; }
+  const bb = new THREE.Box3().setFromObject(furnSel.obj), c = new THREE.Vector3(), sz = new THREE.Vector3();
+  bb.getCenter(c); bb.getSize(sz); selBox.position.copy(c); selBox.scale.set(sz.x+0.04, sz.y+0.04, sz.z+0.04); selBox.visible = true;
+}
+function addFurn(idx){
+  const [name,w,d,h,kind] = FURN[idx];
+  if(OUTDOOR.has(kind)){   // 屋外：画面の中央が指している地面に置く（家の中や敷地外なら玄関ポーチの横）
+    ndc.set(0,0); ray.setFromCamera(ndc, camera); let x = -1.2, z = 5.2;
+    const h0 = ray.intersectObjects([site], true).find(hh => hh.object.isMesh);
+    if(h0 && h0.point.x > -3.2 && h0.point.x < 8.6 && h0.point.z > -0.5 && h0.point.z < 6.45 && !(h0.point.x > 0 && h0.point.x < 8 && h0.point.z > 0 && h0.point.z < 6)){ x = h0.point.x; z = h0.point.z; }
+    const it = {id:++furnId, name, w, d, h, kind, floor:0, x, z, ry:0};
+    furnList.push(it); placeFurn(it); selectFurn(it); saveFurn(); return;
+  }
+  const floor = mode==='2f' ? 2 : 1, fy = floor===2 ? FL2 : FL1;
+  // 画面の中央が指している床の位置に置く（家の外なら中央へ）
+  ndc.set(0,0); ray.setFromCamera(ndc, camera); plane.constant = -fy; const p = new THREE.Vector3();
+  let x = 4, z = 3; if(ray.ray.intersectPlane(plane, p)){ x = Math.min(7.5, Math.max(0.5, p.x)); z = Math.min(5.5, Math.max(0.5, p.z)); }
+  const it = {id:++furnId, name, w, d, h, kind, floor, x, z, ry:0};
+  furnList.push(it); placeFurn(it); selectFurn(it); saveFurn();
+}
+const furnOf = o => { for(let p=o; p; p=p.parent) if(p.userData && p.userData.furn) return p.userData.furn; return null; };
+
+// ---------- ボタン・パネル ----------
+const panels = {sun:'sunPanel', car:'carPanel', more:'morePanel', wind:'windPanel', furn:'furnPanel'};
+function openPanel(k){
+  for(const [n,id] of Object.entries(panels)){ const show = n===k && document.getElementById(id).classList.contains('hidden');
+    document.getElementById(id).classList.toggle('hidden', !show); }
+  document.getElementById('tSun').classList.toggle('on', !document.getElementById('sunPanel').classList.contains('hidden'));
+  document.getElementById('tCar').classList.toggle('on', !document.getElementById('carPanel').classList.contains('hidden'));
+  document.getElementById('tMore').classList.toggle('on', !document.getElementById('morePanel').classList.contains('hidden'));
+  const wOn = !document.getElementById('windPanel').classList.contains('hidden');
+  document.getElementById('tWind').classList.toggle('on', wOn);
+  const fOn = !document.getElementById('furnPanel').classList.contains('hidden');
+  document.getElementById('tFurn').classList.toggle('on', fOn); if(!fOn) selectFurn(null);
+  if(wOn !== WIND.on){ WIND.on = wOn; windLines.visible = wOn; if(wOn){ setMode(WIND.floor===1?'1f':'2f'); windRestart(); } }
+}
+document.getElementById('tSun').onclick = () => openPanel('sun');
+document.getElementById('tCar').onclick = () => { openPanel('car'); car.visible = true; setText('cHide','隠す'); };
+document.getElementById('tMore').onclick = () => openPanel('more');
+document.getElementById('tWind').onclick = () => openPanel('wind');
+document.getElementById('tFurn').onclick = () => openPanel('furn');
+{
+  const sel = document.getElementById('fType');
+  FURN.forEach(([n,w,d,h],i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${n}（${Math.round(w*100)}×${Math.round(d*100)}）`; sel.appendChild(o); });
+  document.getElementById('fAdd').onclick = () => addFurn(+sel.value);
+  const upd = () => { if(!furnSel) return; placeFurn(furnSel); updSel(); saveFurn(); };
+  document.getElementById('fApply').onclick = () => { if(!furnSel) return;
+    const v = id => Math.max(1, +document.getElementById(id).value||0)/100;
+    furnSel.w = v('fW'); furnSel.d = v('fD'); furnSel.h = v('fH'); upd(); };
+  document.getElementById('fRL').onclick = () => { if(furnSel){ furnSel.ry += Math.PI/12; upd(); } };
+  document.getElementById('fRR').onclick = () => { if(furnSel){ furnSel.ry -= Math.PI/12; upd(); } };
+  document.getElementById('fR90').onclick = () => { if(furnSel){ furnSel.ry += Math.PI/2; upd(); } };
+  document.getElementById('fCopy').onclick = () => { if(!furnSel) return; const {obj, ...r} = furnSel; const it = {...r, id:++furnId, x:r.x+0.3, z:r.z+0.3}; furnList.push(it); placeFurn(it); selectFurn(it); saveFurn(); };
+  document.getElementById('fDel').onclick = () => { if(!furnSel) return; furnSel.obj.parent.remove(furnSel.obj); furnList.splice(furnList.indexOf(furnSel),1); selectFurn(null); saveFurn(); };
+  loadFurn();
+}
+// 車の3Dデータの読み込み
+function zipStore(name, data){            // 無圧縮のzipを作る
+  const crcT = []; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; crcT[n]=c>>>0; }
+  let crc = 0xFFFFFFFF; for(let i=0;i<data.length;i++) crc = crcT[(crc^data[i])&255]^(crc>>>8); crc = (crc^0xFFFFFFFF)>>>0;
+  const nm = new TextEncoder().encode(name), L = 30+nm.length, Cn = 46+nm.length;
+  const out = new Uint8Array(L+data.length+Cn+22), v = new DataView(out.buffer);
+  v.setUint32(0,0x04034b50,true); v.setUint16(4,20,true); v.setUint32(14,crc,true); v.setUint32(18,data.length,true); v.setUint32(22,data.length,true); v.setUint16(26,nm.length,true);
+  out.set(nm,30); out.set(data,L);
+  const c = L+data.length; v.setUint32(c,0x02014b50,true); v.setUint16(c+4,20,true); v.setUint16(c+6,20,true); v.setUint32(c+16,crc,true); v.setUint32(c+20,data.length,true); v.setUint32(c+24,data.length,true); v.setUint16(c+28,nm.length,true);
+  out.set(nm,c+46);
+  const e = c+Cn; v.setUint32(e,0x06054b50,true); v.setUint16(e+8,1,true); v.setUint16(e+10,1,true); v.setUint32(e+12,Cn,true); v.setUint32(e+16,c,true);
+  return out;
+}
+const carParts = [...car.children]; let carModel = null;
+carParts[0].name = 'Insight_Body'; carParts[1].name = 'Insight_Wheels';
+const carBody = {set visible(v){ carParts.forEach(p => p.visible = v); }};
+document.getElementById('cSave').onclick = async () => {
+  setText('cInfo','書き出し中…');
+  try {
+    const {GLTFExporter} = await import('three/addons/exporters/GLTFExporter.js');
+    const root = new THREE.Group(); root.name = 'Honda_INSIGHT_model';
+    carParts.forEach(p => root.add(p.clone(true)));
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if(!dl){ setText('cInfo','この表示では保存できません（claude.aiで開くと保存できます）'); return; }
+    new GLTFExporter().parse(root, async buf => {
+      // GLBはそのまま保存できない形式のため、zipに入れて保存（展開すると insight.glb）
+      const zip = zipStore('insight.glb', new Uint8Array(buf));
+      try { await dl.save({filename:'insight_glb.zip', data: zip});
+        setText('cInfo','insight_glb.zip を保存しました。展開すると insight.glb（原点＝車の中心・地面、前＝+X、単位m）');
+      } catch(e){ setText('cInfo', e && e.code==='declined' ? '保存をキャンセルしました' : '保存できませんでした: '+((e&&e.message)||e)); }
+    }, err => setText('cInfo','書き出しに失敗しました: '+(err.message||err)), {binary:true});
+  } catch(e){ setText('cInfo','書き出しに失敗しました: '+e.message); }
+};
+document.getElementById('cFile').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  setText('cInfo','読み込み中…');
+  f.arrayBuffer().then(buf => new GLTFLoader().parse(buf, '', gltf => {
+    const m = gltf.scene; m.traverse(o => { if(o.isMesh){ o.castShadow = o.receiveShadow = true; } });
+    const wrap = new THREE.Group(); wrap.add(m);
+    const s0 = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
+    if(s0.z > s0.x) m.rotation.y = Math.PI/2;                         // 長い方向を車の前後に
+    const bb = new THREE.Box3().setFromObject(wrap), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+    const k = 4.785/Math.max(sz.x, sz.z); wrap.scale.setScalar(k);   // 全長4,785mmに合わせる
+    wrap.position.set(-c.x*k, -bb.min.y*k, -c.z*k);
+    if(carModel) car.remove(carModel);
+    carModel = new THREE.Group(); carModel.add(wrap); car.add(carModel); carBody.visible = false;
+    setText('cInfo', `「${f.name}」を読み込みました。全長4,785mmになるよう縮尺を合わせています。前後が逆なら「前後を反転」を押してください。`);
+  }, err => setText('cInfo','読み込めませんでした：'+(err.message||err)+'（.glb 形式をお試しください）'))).catch(err => setText('cInfo','読み込めませんでした：'+err.message));
+};
+document.getElementById('cFlip').onclick = () => { if(carModel) carModel.rotation.y += Math.PI; };
+document.getElementById('cOrig').onclick = () => { if(carModel){ car.remove(carModel); carModel = null; } carBody.visible = true; setText('cInfo',''); };
+{
+  const sel = document.getElementById('wDir');
+  DIRS.forEach(([n],i) => { const o = document.createElement('option'); o.value = i; o.textContent = n+'から'; sel.appendChild(o); });
+  sel.value = WIND.dir; sel.onchange = () => { WIND.dir = +sel.value; windRestart(); };
+  document.getElementById('wSpd').onchange = e => { WIND.speed = +e.target.value; };
+  document.querySelectorAll('#windPanel [data-wf]').forEach(b => b.onclick = () => {
+    WIND.floor = +b.dataset.wf; document.querySelectorAll('#windPanel [data-wf]').forEach(x => x.classList.toggle('on', x===b));
+    setMode(WIND.floor===1?'1f':'2f'); windRestart(); });
+  const all = v => { toggles.forEach(T => { if(T.kind==='win'||T.kind==='door') T.target = (v && T.second) ? 0 : v; if(T.kind==='shutter' && v) T.target = 0; }); syncButtons(); };
+  document.getElementById('wOpenAll').onclick = () => all(1);
+  document.getElementById('wCloseAll').onclick = () => all(0);
+}
+// 隣家・電気設備・照明
+document.getElementById('tNb').onclick = e => { nb.visible = !nb.visible; e.target.classList.toggle('on', nb.visible); };
+document.getElementById('tElec').onclick = e => { elec.visible = !elec.visible; e.target.classList.toggle('on', elec.visible); document.getElementById('elecNote').style.display = elec.visible ? 'block' : 'none'; };
+document.getElementById('tLamp').onclick = e => { const on = !lampLights.visible; lampLights.visible = on; lampM.emissiveIntensity = on ? 1.6 : 0.05;
+  lampLights.children.forEach(L => L.intensity = on ? 3 : 0); if(on) elec.visible = true; e.target.textContent = on ? '照明を消す' : '照明をつける'; e.target.classList.toggle('on', on); };
+document.getElementById('tWalk').onclick = () => { openPanel(null); setWalk(true); };
+// 日当たり
+{
+  const sel = document.getElementById('city');
+  CITIES.forEach(([n],i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; sel.appendChild(o); });
+  sel.value = sunSt.city;
+  sel.onchange = () => { sunSt.city = +sel.value; riseSet(); applySun(); };
+  const sd = document.getElementById('sDay'), stt = document.getElementById('sTime');
+  sd.value = sunSt.doy; stt.value = sunSt.min;
+  sd.oninput = () => { sunSt.doy = +sd.value; riseSet(); applySun(); };
+  stt.oninput = () => { sunSt.min = +stt.value; applySun(); };
+  document.querySelectorAll('#sunPanel [data-d]').forEach(b => b.onclick = () => { sunSt.doy = +b.dataset.d; sd.value = sunSt.doy; riseSet(); applySun(); });
+  document.getElementById('sToday').onclick = () => { const d = new Date(); sunSt.doy = Math.min(365, Math.floor((d - new Date(d.getFullYear(),0,0))/864e5)); sd.value = sunSt.doy; riseSet(); applySun(); };
+  const pb = document.getElementById('sPlay');
+  pb.onclick = () => { sunSt.play = !sunSt.play; pb.textContent = sunSt.play ? '■ 停止' : '▶ 再生'; pb.classList.toggle('on', sunSt.play); };
+  riseSet();
+}
+// 車
+document.getElementById('cL').onclick = () => { car.rotation.y += Math.PI/12; dropCar(); };
+document.getElementById('cR').onclick = () => { car.rotation.y -= Math.PI/12; dropCar(); };
+document.getElementById('cL1').onclick = () => { car.rotation.y += Math.PI/180; dropCar(); };
+document.getElementById('cR1').onclick = () => { car.rotation.y -= Math.PI/180; dropCar(); };
+document.getElementById('cReset').onclick = () => { car.visible = true; placeCarHome(); };
+document.getElementById('cHide').onclick = () => { car.visible = !car.visible; setText('cHide', car.visible ? '隠す' : '表示する'); };
+
+const btn = {win:document.getElementById('tWin'), door:document.getElementById('tDoor'), shutter:document.getElementById('tShut')};
+const btnText = {win:['窓を開ける','窓を閉める'], door:['ドアを開ける','ドアを閉める'], shutter:['シャッターを閉める','シャッターを開ける']};
+function syncButtons(){
+  for(const k in btn){ const any = toggles.some(T=>T.kind===k && T.target===1); btn[k].textContent = btnText[k][any?1:0]; btn[k].classList.toggle('on',any); }
+}
+for(const k in btn) btn[k].onclick = () => {
+  const any = toggles.some(T=>T.kind===k && T.target===1);
+  toggles.forEach(T => { if(T.kind===k) T.target = (any || T.second) ? 0 : 1; }); syncButtons();
+};
+
+// ---------- 描画ループ ----------
+let last = performance.now();
+window.__ready = true;
+let loopErr = false;
+renderer.setAnimationLoop(()=>{ try { frame(); } catch(err){ if(!loopErr){ loopErr = true; __showErr(err.message); } } });
+function frame(){
+  const now = performance.now(), dt = Math.min((now-last)/1000, 0.1); last = now;
+  for(const T of toggles){
+    if(T.t !== T.target){ const step = dt*1.6; T.t = T.target > T.t ? Math.min(T.target, T.t+step) : Math.max(T.target, T.t-step); T.apply(T.t*T.t*(3-2*T.t)); }
+  }
+  if(sunSt.play){ sunSt.min += dt*90; if(sunSt.min > 1200) sunSt.min = 240; document.getElementById('sTime').value = sunSt.min; applySun(); }
+  if(walk.on) walkStep(dt); else controls.update();
+  windFrame(dt);
+  renderer.render(scene,camera); updLabels();
+}
+
+// ---------- ADH 庭の管理帳との連携（ADHの中で開いたときだけ動く） ----------
+if(new URLSearchParams(location.search).has('adh')){
+  const plantG = new THREE.Group(); scene.add(plantG); let PL = [], placing = null, plantLbls = [];
+  const trunkM = M(0x7a5a3a,{roughness:.9}), leafA = M(0x4f8a3e,{roughness:.9}), leafB = M(0x6fa552,{roughness:.9}), flowerM = M(0xe98aa6,{roughness:.8}), vegM = M(0x8bbf5a,{roughness:.9}), potPM = M(0xc77a4a,{roughness:.8}), warnM = new THREE.MeshBasicMaterial({color:0xff7a3c});
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.28,.36,32), new THREE.MeshBasicMaterial({color:0xffcf3c, side:THREE.DoubleSide})); ring.rotation.x = -Math.PI/2; ring.visible = false; scene.add(ring);
+  function plantMesh(p){ const G = new THREE.Group(); G.userData.adhPlant = p.id; const add2 = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; G.add(m); return m; };
+    const k = p.kind || '草花', s = Math.max(.4, Math.min(4, +p.h || ({'木':2.4,'低木':.9,'草花':.35,'野菜':.5,'ハーブ':.35,'多肉':.2,'鉢植え':.6,'芝':.05}[k] || .5)));
+    if(k==='木'){ add2(new THREE.CylinderGeometry(.06,.09,s*.55,8), trunkM, 0, s*.27, 0); add2(new THREE.SphereGeometry(s*.3,12,10), leafA, 0, s*.68, 0); add2(new THREE.SphereGeometry(s*.22,12,10), leafB, s*.12, s*.82, s*.08); }
+    else if(k==='低木'){ add2(new THREE.SphereGeometry(s*.5,12,10), leafA, 0, s*.45, 0).scale.set(1,.8,1); }
+    else if(k==='芝'){ add2(new THREE.BoxGeometry(1,.04,1), leafB, 0, .02, 0); }
+    else if(k==='鉢植え'||k==='多肉'){ add2(new THREE.CylinderGeometry(.16,.12,.24,14), potPM, 0, .12, 0); add2(new THREE.SphereGeometry(Math.max(.12,s*.3),10,8), k==='多肉'?vegM:leafA, 0, .24+Math.max(.1,s*.25), 0); }
+    else { for(let i=0;i<5;i++){ const a = i/5*Math.PI*2, r = .12; add2(new THREE.ConeGeometry(.06, s, 6), k==='野菜'?vegM:leafB, Math.cos(a)*r, s/2, Math.sin(a)*r); if(k==='草花') add2(new THREE.SphereGeometry(.06,8,6), flowerM, Math.cos(a)*r, s+.03, Math.sin(a)*r); } }
+    if(p.warn){ add2(new THREE.SphereGeometry(.09,10,8), warnM, 0, s*1.05+.35, 0); }
+    return G; }
+  function drawPlants(){ plantG.clear(); for(const L of plantLbls){ L.el.remove(); const i = labels.indexOf(L); if(i>=0) labels.splice(i,1); } plantLbls = [];
+    for(const p of PL){ if(p.x==null) continue; const y = groundY(p.x, p.z); const G = plantMesh(p); G.position.set(p.x, y+.002, p.z); plantG.add(G);
+      label((p.warn?'💧 ':'')+(p.emo||'🌱')+' '+p.name, p.x, y+1.0, p.z, ['ext','1f','2f'], 'pl'+(p.warn?' warn':'')); plantLbls.push(labels[labels.length-1]); } }
+  const st = document.createElement('style'); st.textContent = '.lbl.pl{background:rgba(63,110,50,.92);color:#fff;font-weight:700}.lbl.pl.warn{background:rgba(214,110,40,.95)}#adhBar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;background:#3f6e32;color:#fff;padding:10px 16px;border-radius:999px;font:700 14px sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none;align-items:center;gap:10px}#adhBar button{border:0;border-radius:99px;padding:5px 12px;font:inherit;background:#fff;color:#3f6e32}'; document.head.append(st);
+  const bar = document.createElement('div'); bar.id = 'adhBar'; document.body.append(bar);
+  function showBar(t){ bar.innerHTML = ''; if(!t){ bar.style.display = 'none'; return; } bar.append(document.createTextNode(t)); const c = document.createElement('button'); c.textContent = 'やめる'; c.onclick = () => { placing = null; ring.visible = false; showBar(''); parent.postMessage({type:'adh-placed', id:null}, '*'); }; bar.append(c); bar.style.display = 'flex'; }
+  addEventListener('message', e => { const d = e.data || {}; if(d.type === 'adh-plants'){ PL = d.plants || []; drawPlants(); }
+    if(d.type === 'adh-place'){ placing = d.id; showBar('「'+(d.name||'植物')+'」を置きたい場所をタップしてね'); controls.target.set(3.5,1,3); camera.position.set(3.5, innerWidth<innerHeight?24:17, 3.01); controls.update(); }
+    if(d.type === 'adh-focus'){ const p = PL.find(q => q.id === d.id); if(p && p.x!=null){ controls.target.set(p.x, groundY(p.x,p.z)+.5, p.z); camera.position.set(p.x-4, 5, p.z-4); controls.update(); ring.position.set(p.x, groundY(p.x,p.z)+.03, p.z); ring.visible = true; setTimeout(()=>ring.visible=false, 3000); } } });
+  let dn = null;
+  renderer.domElement.addEventListener('pointerdown', e => { dn = {x:e.clientX, y:e.clientY, t:performance.now()}; }, {capture:true});
+  renderer.domElement.addEventListener('pointerup', e => { if(!dn) return; const mv = Math.hypot(e.clientX-dn.x, e.clientY-dn.y), dt = performance.now()-dn.t; dn = null; if(mv > 8 || dt > 450) return;
+    ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc, camera);
+    if(placing){ const h = ray.intersectObjects([site], true).find(hh => hh.object.isMesh); if(!h) return; const x = +h.point.x.toFixed(2), z = +h.point.z.toFixed(2);
+      ring.position.set(x, h.point.y+.03, z); ring.visible = true; parent.postMessage({type:'adh-placed', id:placing, x, z}, '*'); const p = PL.find(q => q.id === placing); if(p){ p.x = x; p.z = z; drawPlants(); } placing = null; showBar(''); setTimeout(()=>ring.visible=false, 1500); return; }
+    const h = ray.intersectObjects([plantG], true)[0]; if(h){ let o = h.object; while(o && !o.userData.adhPlant) o = o.parent; if(o) parent.postMessage({type:'adh-tap', id:o.userData.adhPlant}, '*'); } });
+  parent.postMessage({type:'adh-ready'}, '*');
+}
+</script>
+</body>
+</html>
