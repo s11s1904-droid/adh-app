@@ -93,6 +93,7 @@ setTimeout(() => { if(!window.__ready) __showErr('3Dの読み込みが完了し�
     <div class="note" id="fSel">家具をタップすると選択できます</div>
     <div id="fEdit" style="display:none">
       <div class="row">幅<input id="fW" type="number">奥行<input id="fD" type="number">高さ<input id="fH" type="number">cm<button id="fApply">反映</button></div>
+      <div class="row"><span>動かす</span><button id="fML">◀</button><button id="fMU">▲</button><button id="fMD">▼</button><button id="fMR">▶</button><button id="fMT">📍 タップした所へ</button></div>
       <div class="row"><button id="fRL">⟲ 15°</button><button id="fRR">⟳ 15°</button><button id="fR90">90°回転</button><button id="fCopy">複製</button><button id="fDel">削除</button></div>
     </div>
     <div class="note">「置く」を押すと、表示中の階（「2階」表示なら2階、それ以外は1階）の画面中央に置きます。自転車は屋外の地面（画面中央、家の中を向いているときは玄関ポーチの横）に置かれ、ドラッグすると段差に合わせて高さも変わります。このパネルを開いている間は、家具を指でドラッグして動かせます。置いた家具はこの端末に保存され、「歩いて見る」でも見られます。</div>
@@ -504,10 +505,61 @@ const stoneM = M(0x6f6d68);
 [[-0.82,1.42],[-0.38,1.92],[-0.80,2.47],[-0.38,3.06]].forEach(([x,z])=>add(site,new THREE.CylinderGeometry(0.2,0.2,0.04,20),stoneM,x,ROAD+0.025,z));
 add(site,new THREE.SphereGeometry(0.62,20,10,0,Math.PI*2,0,Math.PI/2),M(0x8b8a80),-0.4,ROAD,0.3).scale.set(0.55,0.3,1.15);
 [[-0.6,0.0],[-0.3,0.65],[-0.55,0.85]].forEach(([x,z])=>add(site,new THREE.IcosahedronGeometry(0.1,0),M(0x77746c),x,ROAD+0.12,z));
-function tree(x,y0,z,h){
-  add(site,new THREE.CylinderGeometry(0.035,0.05,h*0.6,8),M(0x6b5a48),x,y0+h*0.3,z);
-  const leaf = M(0x6f8f4e,{roughness:.9});
-  [[0,h*0.72,0,0.55],[0.25,h*0.62,0.1,0.4],[-0.2,h*0.66,-0.15,0.42],[0.05,h*0.88,0.05,0.38]].forEach(([dx,y,dz,r])=>add(site,new THREE.IcosahedronGeometry(r,1),leaf,x+dx,y0+y,z+dz));
+// ---------- 植栽キット：葉の小さな板をたくさん重ねて、本物っぽい木・低木を作る ----------
+const TK = {tex:{}, mat:{}};
+function tkTex(kind){ if(TK.tex[kind]) return TK.tex[kind];
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const R = (a,b) => a+Math.random()*(b-a);
+  const leaf = (x,y,len,wid,ang,shade) => { g.save(); g.translate(x,y); g.rotate(ang); g.fillStyle = `rgb(${shade},${shade},${shade})`; g.beginPath();
+    if(kind==='maple'){ for(let k=0;k<5;k++){ const a = -Math.PI/2 + (k-2)*0.55, r = len*(k===2?1:0.8); g.lineTo(Math.cos(a-0.18)*r*0.45, Math.sin(a-0.18)*r*0.45); g.lineTo(Math.cos(a)*r, Math.sin(a)*r); g.lineTo(Math.cos(a+0.18)*r*0.45, Math.sin(a+0.18)*r*0.45); } g.lineTo(0, len*0.3); }
+    else { g.ellipse(0,0,wid,len,0,0,Math.PI*2); }
+    g.fill(); g.strokeStyle = `rgba(0,0,0,.18)`; g.lineWidth = 1; g.beginPath(); g.moveTo(0,-len*0.9); g.lineTo(0,len*0.9); g.stroke(); g.restore(); };
+  if(kind==='needle'){ for(let i=0;i<900;i++){ const x = R(8,248), y = R(8,248), a = R(0,Math.PI*2), l = R(10,22), s = R(120,235); g.strokeStyle = `rgb(${s},${s},${s})`; g.lineWidth = R(1.5,3); g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.cos(a)*l, y+Math.sin(a)*l); g.stroke(); } }
+  else if(kind==='flower'){ for(let i=0;i<70;i++){ const x = R(20,236), y = R(20,236), r = R(7,14), s = R(200,255); g.fillStyle = `rgb(${s},${s},${s})`;
+      for(let k=0;k<5;k++){ const a = k/5*Math.PI*2; g.beginPath(); g.arc(x+Math.cos(a)*r*0.7, y+Math.sin(a)*r*0.7, r*0.55, 0, 7); g.fill(); } g.fillStyle = 'rgb(150,150,150)'; g.beginPath(); g.arc(x,y,r*0.3,0,7); g.fill(); } }
+  else { const n = kind==='fine' ? 260 : kind==='maple' ? 70 : 150;
+    for(let i=0;i<n;i++){ const x = R(14,242), y = R(14,242), d = Math.hypot(x-128,y-128); if(d > 118) continue;
+      const len = kind==='fine' ? R(9,15) : kind==='maple' ? R(14,22) : R(11,19), wid = kind==='fine' ? len*0.28 : len*0.5;
+      leaf(x, y, len, wid, R(0,Math.PI*2), Math.round(R(140,250) - d*0.25)); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return TK.tex[kind] = t; }
+function tkMat(kind, color){ const k = kind+':'+color; if(TK.mat[k]) return TK.mat[k];
+  return TK.mat[k] = new THREE.MeshStandardMaterial({map:tkTex(kind), color, alphaTest:0.42, side:THREE.DoubleSide, roughness:0.85}); }
+const barkM = (c) => TK.mat['bark'+c] || (TK.mat['bark'+c] = new THREE.MeshStandardMaterial({color:c, roughness:0.95}));
+// 葉の塊（3枚の板を十字に組んだもの）をたくさん並べて1つの形にする。法線は樹冠の中心から外向き（ふんわりした陰影）
+function tkCards(list, crownC){ const pos = [], nor = [], uv = [], idx = []; const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), nn = new THREE.Vector3();
+  for(const [cx,cy,cz,s] of list){ for(let p=0;p<3;p++){ e.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI); q.setFromEuler(e); const b = pos.length/3;
+      for(const [a,bb] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ v.set(a*s/2, bb*s/2, 0).applyQuaternion(q); pos.push(cx+v.x, cy+v.y, cz+v.z);
+        nn.set(cx+v.x-crownC.x, (cy+v.y-crownC.y)*1.3+0.25, cz+v.z-crownC.z).normalize(); nor.push(nn.x, nn.y, nn.z); uv.push((a+1)/2, (bb+1)/2); }
+      idx.push(b,b+1,b+2,b,b+2,b+3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); return g; }
+function tkBranch(G, from, to, r0, r1, c){ const d = new THREE.Vector3().subVectors(to, from), L = d.length(); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, 7), barkM(c));
+  m.position.copy(from).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize()); m.castShadow = m.receiveShadow = true; G.add(m); }
+// o: {h, w(樹冠の半径), shape: round|vase|cone|layer|bush|hedge|column, leaf:色, kind: broad|fine|maple|needle, bark:色, stems:本数, bare:冬の落葉, fl:{c,n}, dens:葉の量}
+function makeTree(o){ const G = new THREE.Group(), R = (a,b) => a+Math.random()*(b-a), h = o.h, w = o.w || h*0.35, shape = o.shape || 'round';
+  const ends = [], list = [], bark = o.bark || 0x6b5544;
+  const low = shape==='bush'||shape==='hedge', crownY0 = low ? 0.05 : shape==='cone'||shape==='column' ? h*0.12 : h*(shape==='vase'?0.4:0.45);
+  if(!low){ const stems = o.stems || 1;
+    for(let s=0;s<stems;s++){ const a = s/stems*Math.PI*2 + R(-.3,.3), lean = stems>1 ? 0.16 : 0.04, base = new THREE.Vector3(stems>1?Math.cos(a)*0.06:0, 0, stems>1?Math.sin(a)*0.06:0);
+      const top = new THREE.Vector3(Math.cos(a)*lean*h, h*(shape==='cone'||shape==='column'?0.92:0.78), Math.sin(a)*lean*h), rr = (o.trunk || 0.05*Math.sqrt(h)) / Math.sqrt(stems);
+      const mid = base.clone().lerp(top, 0.55).add(new THREE.Vector3(R(-.05,.05),0,R(-.05,.05))); tkBranch(G, base, mid, rr, rr*0.75, bark); tkBranch(G, mid, top, rr*0.75, rr*0.35, bark);
+      if(shape!=='cone' && shape!=='column'){ const nb = o.bare ? 7 : 5; for(let k=0;k<nb;k++){ const b0 = base.clone().lerp(top, R(0.45,0.85)), ang = R(0,Math.PI*2), out = w*R(0.55,0.95);
+          const b1 = new THREE.Vector3(b0.x+Math.cos(ang)*out, b0.y+R(0.15,0.5)*h*(shape==='vase'?0.6:0.35), b0.z+Math.sin(ang)*out); tkBranch(G, b0, b1, rr*0.4, rr*0.12, bark); ends.push(b1);
+          if(o.bare) for(let t=0;t<3;t++){ const tw = b1.clone().add(new THREE.Vector3(R(-.3,.3)*w, R(.05,.25)*h*0.3, R(-.3,.3)*w)); tkBranch(G, b1, tw, rr*0.12, rr*0.04, bark); } } }
+      ends.push(top); } }
+  if(!o.bare){ const n = Math.round((o.dens || 1) * (low ? 60 : 90) * Math.min(2.2, Math.max(0.5, w)));
+    const cy = low ? h*0.5 : crownY0 + (h-crownY0)*0.5, ry = low ? h*0.5 : (h-crownY0)*0.55;
+    for(let i=0;i<n;i++){ let x, y, z; const u = Math.random(), th = R(0,Math.PI*2), r = Math.pow(R(0.35,1), 0.6);
+      if(shape==='cone'||shape==='column'){ y = R(crownY0, h); const rad = (shape==='cone' ? (1-(y-crownY0)/(h-crownY0))*w : w*(0.75+0.25*Math.sin(Math.PI*(y-crownY0)/(h-crownY0)))) * r; x = Math.cos(th)*rad; z = Math.sin(th)*rad; }
+      else if(shape==='layer'){ const L = Math.floor(R(0,3)), ly = crownY0 + (h-crownY0)*(0.15+L*0.33); y = ly + R(-.06,.06)*h; const rad = w*(1-L*0.25)*r; x = Math.cos(th)*rad; z = Math.sin(th)*rad*0.9; }
+      else if(shape==='hedge'){ x = R(-(o.len||1.8)/2, (o.len||1.8)/2); y = R(0.1, h); z = R(-w, w)*0.9; }
+      else if(ends.length && Math.random()<0.55){ const e0 = ends[Math.floor(R(0,ends.length))]; x = e0.x + R(-.5,.5)*w*0.7; y = e0.y + R(-.3,.4)*ry; z = e0.z + R(-.5,.5)*w*0.7; }
+      else { const ph = Math.acos(R(-0.6,1)); x = Math.sin(ph)*Math.cos(th)*w*r; y = cy + Math.cos(ph)*ry*r*(shape==='vase'?1.1:1); z = Math.sin(ph)*Math.sin(th)*w*r; }
+      list.push([x, Math.max(0.05,y), z, (o.card || (low ? 0.28 : 0.42)) * Math.max(0.6, Math.min(1.5, w)) * R(0.8,1.2)]); }
+    const crownC = new THREE.Vector3(0, cy, 0); const m = new THREE.Mesh(tkCards(list, crownC), tkMat(o.kind || 'broad', o.leaf)); m.castShadow = true; m.receiveShadow = true; G.add(m);
+    if(o.fl && o.fl.n){ const fl = []; for(let i=0;i<o.fl.n;i++){ const b = list[Math.floor(R(0,list.length))]; fl.push([b[0]*1.05, b[1]+0.02, b[2]*1.05, b[3]*0.7]); }
+      const fm = new THREE.Mesh(tkCards(fl, crownC), tkMat('flower', o.fl.c)); fm.castShadow = true; G.add(fm); } }
+  return G; }
+function tree(x,y0,z,h){   // アオダモ（株立ち・細かい葉）
+  const t = makeTree({h, w:0.75, shape:'vase', stems:3, kind:'fine', leaf:0x7ea35a, bark:0x8a8478, trunk:0.07, dens:1.4}); t.position.set(x,y0,z); scene.add(t);
 }
 tree(-0.48,ROAD,0.78,2.8);
 // 機能門柱（W150/D75/H1500）・宅配ポスト（W420/D400/H970）・立水栓・給湯器・ガスメーター
@@ -1136,7 +1188,7 @@ const visibleChain = o => { for(let p=o; p; p=p.parent) if(!p.visible) return fa
 function pick(e){
   ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
   ray.setFromCamera(ndc, camera); ray.far = Infinity;
-  for(const h of ray.intersectObjects(scene.children, true)) if(visibleChain(h.object)) return h;
+  for(const h of ray.intersectObjects(scene.children, true)) if(visibleChain(h.object) && h.object!==selBox && !(h.object.material && h.object.material.wireframe) && !h.object.userData.noPick) return h;   // 選択枠そのものはつかまない
   return null;
 }
 const isCarPart = o => { for(let p=o; p; p=p.parent) if(p===car) return true; return false; };
@@ -1746,12 +1798,25 @@ function saveFurn(){ try { localStorage.setItem('shimazu-furn', JSON.stringify(f
 function loadFurn(){ try { const a = JSON.parse(localStorage.getItem('shimazu-furn')||'[]'); for(const it of a){ furnList.push(it); placeFurn(it); } } catch(e){} }
 function selectFurn(it){
   furnSel = it; const p = document.getElementById('fSel');
-  if(!it){ selBox.visible = false; p.textContent = '家具をタップすると選択できます'; document.getElementById('fEdit').style.display = 'none'; return; }
+  if(!it){ selBox.visible = false; p.textContent = '家具をタップすると選択できます（選んだ家具は指で引っぱるか、下の矢印で動かせます）'; document.getElementById('fEdit').style.display = 'none'; return; }
   document.getElementById('fEdit').style.display = 'block';
   p.textContent = `選択中：${it.name}（${it.floor===0 ? '屋外' : it.floor+'階'}）`;
   document.getElementById('fW').value = Math.round(it.w*100); document.getElementById('fD').value = Math.round(it.d*100); document.getElementById('fH').value = Math.round(it.h*100);
   updSel();
 }
+let furnMoveTap = false;
+function furnNudge(dx, dz){ const it = furnSel; if(!it || !it.obj) return; const f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize(); const r = new THREE.Vector3(-f.z, 0, f.x);
+  it.x += r.x*dx*0.1 + f.x*dz*0.1; it.z += r.z*dx*0.1 + f.z*dz*0.1; it.obj.position.x = it.x; it.obj.position.z = it.z;
+  if(it.floor===0){ it.y = groundY(it.x, it.z); it.obj.position.y = it.y+0.002; } updSel(); saveFurn(); }
+setTimeout(() => { const B = (id, fn) => { const b = document.getElementById(id); if(b) b.onclick = fn; };
+  B('fML', () => furnNudge(-1,0)); B('fMR', () => furnNudge(1,0)); B('fMU', () => furnNudge(0,1)); B('fMD', () => furnNudge(0,-1));
+  B('fMT', () => { if(!furnSel) return; furnMoveTap = true; document.getElementById('fSel').textContent = '動かしたい場所をタップしてね'; });
+  renderer.domElement.addEventListener('pointerup', e => { if(!furnMoveTap || !furnSel) return; furnMoveTap = false;
+    ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc, camera); const it = furnSel;
+    const pl = new THREE.Plane(new THREE.Vector3(0,1,0), -(it.floor===0 ? (it.y||0) : it.floor===2 ? FL2 : FL1)); const hp = new THREE.Vector3();
+    const h = it.floor===0 ? ray.intersectObjects([site], true).find(hh => hh.object.isMesh) : null;
+    if(h){ it.x = h.point.x; it.z = h.point.z; } else if(ray.ray.intersectPlane(pl, hp)){ it.x = hp.x; it.z = hp.z; } else return;
+    it.obj.position.x = it.x; it.obj.position.z = it.z; if(it.floor===0){ it.y = groundY(it.x, it.z); it.obj.position.y = it.y+0.002; } selectFurn(it); saveFurn(); }); }, 0);
 function updSel(){
   if(!furnSel || !furnSel.obj){ selBox.visible = false; return; }
   const bb = new THREE.Box3().setFromObject(furnSel.obj), c = new THREE.Vector3(), sz = new THREE.Vector3();
@@ -1973,6 +2038,17 @@ if(new URLSearchParams(location.search).has('adh')){
     const s = Math.max(.08, Math.min(6, +p.h || L.h)), k = s / L.h;
     const bare = L.dec && (MON===12||MON<=2), autumn = L.dec && (MON===10||MON===11), bloom = L.fl && inM(L.flM), fruit = L.fr && inM(L.frM);
     const leaf = bloom && (L.t==='tree') && L.n==='サクラ' ? L.fl : autumn ? L.aut : L.leaf;
+    const TT = {tree:'round', multi:'vase', layer:'layer', cone:'cone', hedge:'hedge', shrub:'bush', bush:'bush'};
+    if(TT[L.t]){ const key = LOOKS[p.look] ? p.look : (KLOOK[p.kind] || 'pot');
+      const KIND = {olive:'fine', tonerico:'fine', momiji:'maple', conifer:'needle', tsutsuji:'fine', hedge:'fine', rosemary:'needle'};
+      const sak = L.n==='サクラ';
+      const T = makeTree({h:s, w: L.t==='tree' ? s*0.3*(L.wide||1) : L.t==='multi' ? s*0.27 : L.t==='layer' ? s*0.42 : L.t==='cone' ? s*0.24 : L.t==='hedge' ? 0.3 : s*0.6,
+        shape:TT[L.t], stems:L.t==='multi'?3:1, kind:KIND[key]||'broad', leaf: autumn&&L.aut ? L.aut : (sak&&bloom ? 0x7f9f5e : L.leaf), bark:L.trunk||0x6b5544,
+        bare, dens: sak&&bloom ? 0.45 : L.t==='hedge' ? 1.6 : 1, card: L.big ? 0.36 : undefined, len: +p.w || 1.8,
+        fl: bloom ? {c:L.fl, n: sak ? 220 : L.big ? 16 : L.t==='tree' ? 60 : 36} : null});
+      T.userData.adhPlant = p.id;
+      if(p.warn){ const wm = new THREE.Mesh(new THREE.SphereGeometry(.08,10,8), new THREE.MeshBasicMaterial({color:0xff7a3c})); wm.position.y = s*1.05+.35; T.add(wm); }
+      return T; }
     const sph = (r) => new THREE.IcosahedronGeometry(r, 1);
     const dots = (n, r, cy, ry, c, sz) => { for(let i=0;i<n;i++){ const a = i*2.399, rr = r*Math.sqrt((i+.5)/n), y = cy + (((i*37)%11)/11-.5)*ry; add2(new THREE.SphereGeometry(sz,6,5), c, Math.cos(a)*rr, y, Math.sin(a)*rr); } };
     const trunk = (h, r, c) => add2(new THREE.CylinderGeometry(r*.7, r, h, 7), c || L.trunk || 0x6a4a34, 0, h/2, 0);
