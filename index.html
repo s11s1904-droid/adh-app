@@ -2848,26 +2848,27 @@ function lfThumbEl(pid,big){const w=el("div","lfth"+(big?" big":""));const p=LF.
 /* --- パネル --- */
 let lfTab="home";
 const LFTABS=[["shop","🛒 買い物"],["stock","📦 ストック"],["todo","✅ やること"],["book","💴 家計簿"],["fixed","📅 固定費"],["garden","🌿 お庭"],["idea","💡 アイデア"],["memo","📝 メモ"]];
-const LFSEC=[["home","🏠","ホーム",["home"]],["buy","🛒","買い物",["shop","stock"]],["money","💴","お金",["book","fixed"]],["garden","🌿","お庭",["garden"]],["note","📝","メモ帳",["todo","idea","memo"]]];
+const LFSEC=[["home","🏠","ホーム",["home"]],["room","🛋","お部屋",["room"]],["buy","🛒","買い物",["shop","stock"]],["money","💴","お金",["book","fixed"]],["garden","🌿","お庭",["garden"]],["note","📝","メモ帳",["todo","idea","memo"]]];
 const LFSUB={shop:"🛒 買うもの",stock:"📦 ストック",book:"🧾 家計簿",fixed:"📅 固定費",todo:"✅ やること",idea:"💡 アイデア",memo:"📝 メモ"};
 const lfSecOf=t=>LFSEC.find(x=>x[3].includes(t))||LFSEC[0];
 function lfOpen(tab){if(tab)lfTab=tab;$("lifeP").classList.add("open");lfDraw()}
 function lfDraw(){const P=$("lifeP"),B=$("lifeBody");const st=B.scrollTop;B.innerHTML="";const sec=lfSecOf(lfTab);
   $("lifeTitle").textContent=sec[0]==="home"?"🧺 くらし":sec[1]+" "+sec[2];
   if(sec[3].length>1){const sg=el("div","lfseg");sec[3].forEach(k=>{const b=el("button",k===lfTab?"on":"",LFSUB[k]);b.type="button";const n=lfCount(k);if(n)b.append(el("i",null,String(n)));b.onclick=()=>{lfTab=k;lfDraw();B.scrollTop=0};sg.append(b)});B.append(sg)}
-  ({home:lfHome,shop:lfShop,stock:lfStock,todo:lfTodo,book:lfBook,fixed:lfFixed,garden:lfGarden,idea:lfIdea,memo:lfMemo})[lfTab](B);B.append(el("div","lfpad"));
+  ({home:lfHome,room:lfRoom,shop:lfShop,stock:lfStock,todo:lfTodo,book:lfBook,fixed:lfFixed,garden:lfGarden,idea:lfIdea,memo:lfMemo})[lfTab](B);B.append(el("div","lfpad"));
   let nav=P.querySelector(".lfnav");if(!nav){nav=el("div","lfnav");P.append(nav);const fab=el("button","lffab","＋");fab.type="button";fab.title="すばやく追加";fab.onclick=lfQuick;P.append(fab)}
   nav.innerHTML="";LFSEC.forEach(([k,ic,nm,tabs])=>{const b=el("button",k===sec[0]?"on":"");b.type="button";b.innerHTML=`<span>${ic}</span><small>${nm}</small>`;const n=tabs.reduce((a,t)=>a+(t==="home"?0:lfCount(t)),0);if(n)b.append(el("i",null,String(n)));b.onclick=()=>{lfTab=k===sec[0]?tabs[0]:(lfSecOf(lfTab)[0]===k?lfTab:tabs[0]);lfDraw();B.scrollTop=0};nav.append(b)});
   B.scrollTop=st}
 /* ホーム：今日のくらしを1画面で */
 function lfHome(B){const h=new Date(Date.now()+9*3600e3).getUTCHours(),wd="日月火水木金土"[new Date(Date.now()+9*3600e3).getUTCDay()];const md=lfToday().slice(5).replace("-","/").replace(/^0/,"");
-  const todo=LF.todo.filter(x=>!x.done).sort((a,b)=>(a.due||"9")>(b.due||"9")?1:-1),shop=LF.shop.filter(x=>!x.done),warn=LF.stock.filter(lfWarn),plants=gdState().filter(p=>gdDue(p).warn);
+  const todo=LF.todo.filter(x=>!x.rep&&!x.done).sort((a,b)=>(a.due||"9")>(b.due||"9")?1:-1),shop=LF.shop.filter(x=>!x.done),warn=LF.stock.filter(lfWarn),plants=gdState().filter(p=>gdDue(p).warn);
   const mon=lfToday().slice(0,7),spent=LF.book.filter(x=>(x.date||"").startsWith(mon)).reduce((a,x)=>a+(+x.amt||0),0),nextF=LF.fixed.map(x=>({x,d:lfNextPay(x)})).filter(o=>o.d!=null).sort((a,b)=>a.d-b.d)[0];
   const tasks=todo.filter(x=>x.due&&lfDays(x.due)<=0).length+warn.length+plants.length;
   const hi=el("div","lfhi");const fc=document.createElement("img");fc.className="lfface";try{fc.src=$("face").src}catch(e){}
   const line=tasks?`今日は気にかけることが${tasks}つあるよ。いっしょに片付けよう`:LF.todo.length+LF.shop.length+LF.stock.length+gdState().length?"今日は落ちついた日だね。のんびりいこう":"ここはShiyoのくらしの手帳だよ。右下の＋から気軽に入れてね";
   const tx=el("div","lfhit");tx.append(el("small",null,`${md}（${wd}）・${h<11?"おはよう":h<17?"こんにちは":"おつかれさま"}`),el("b",null,line));hi.append(fc,tx);B.append(hi);
   const card=(ic,title,sub,tab,body)=>{const c=el("div","lfcard");const hd=el("div","lfch");hd.append(el("span","lfci",ic),el("b",null,title));if(sub)hd.append(el("small",null,sub));const go=el("em",null,"›");hd.append(go);hd.onclick=()=>{lfTab=tab;lfDraw();$("lifeBody").scrollTop=0};c.append(hd);if(body)c.append(body);B.append(c);return c};
+  lfTimelineCard(B);
   // やること
   const tb=el("div");if(!todo.length)tb.append(el("p","lfmini","やることはないよ。えらい！"));
   todo.slice(0,4).forEach(x=>{const r=el("div","lfhr");const ck=lfBtn("","lfck",()=>{x.done=true;x.dt=Date.now();lfSave();lfCheer(ck,"✅");setTimeout(lfDraw,450)});const d=lfDays(x.due);r.append(ck,el("span",null,x.t));if(d!=null)r.append(el("small",d<0?"lfred":d<=1?"lforg":null,d<0?`${-d}日すぎ`:d===0?"今日":d===1?"明日":`あと${d}日`));tb.append(r)});
@@ -2887,12 +2888,44 @@ function lfHome(B){const h=new Date(Date.now()+9*3600e3).getUTCHours(),wd="日�
   mb.append(ring,mt,lfBtn("📷","lfq big",lfReceipt));card("💴","今月のお金",lfToday().slice(5,7).replace(/^0/,"")+"月","book",mb);
   // ピン留めメモ
   const pins=LF.memo.filter(x=>x.pin);if(pins.length){const pb=el("div","lfmemos small");pins.slice(0,4).forEach(x=>{const c=el("div","lfmm");c.style.background=x.c;c.append(el("div","lfmt",x.t));pb.append(c)});card("📌","ピン留めメモ","","memo",pb)}}
+
+/* --- お部屋（B）：家具をタップして中身を見る --- */
+const STPLACES=["冷蔵庫","冷凍庫","キッチン棚","日用品の棚","洗面所","その他"];
+function lfPlaceGuess(x){if(x.place)return x.place;const p=x.pid&&LF.prod[x.pid];const c=p&&p.cat;return c==="食費"?"冷蔵庫":c==="日用品"?"日用品の棚":"その他"}
+const ROOM=[
+ {k:"board",n:"コルクボード",emo:"📌",x:4,y:6,w:25,h:19,tab:"memo",cnt:()=>LF.memo.filter(m=>m.pin).length},
+ {k:"calendar",n:"カレンダー",emo:"📅",x:33,y:7,w:15,h:21,tab:"todo",cnt:()=>lfTimeline().filter(x=>!x.done).length},
+ {k:"window",n:"窓（お庭）",emo:"🪟",x:53,y:5,w:43,h:31,tab:"garden",cnt:()=>gdWarnN()},
+ {k:"fridge",n:"冷蔵庫",emo:"🧊",x:3,y:30,w:27,h:50,places:["冷蔵庫","冷凍庫"]},
+ {k:"kshelf",n:"キッチン棚",emo:"🥫",x:31,y:42,w:19,h:37,places:["キッチン棚"]},
+ {k:"desk",n:"机（お金）",emo:"💻",x:53,y:50,w:43,h:31,tab:"book",cnt:()=>LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length},
+ {k:"rack",n:"日用品の棚",emo:"🧻",x:4,y:82,w:24,h:15,places:["日用品の棚","洗面所","その他"]},
+ {k:"basket",n:"買い物かご",emo:"🧺",x:31,y:83,w:19,h:14,tab:"shop",cnt:()=>LF.shop.filter(x=>!x.done).length}];
+function lfRoom(B){B.append(el("p","lfnote rmtip","家具をタップすると中身が見られるよ"));const sc=el("div","rmscene");
+  const bg=document.createElement("img");bg.className="rmbg";bg.src="rx/kr_room.webp";bg.onerror=()=>{bg.remove();sc.classList.add("noart")};sc.append(bg);
+  ROOM.forEach(o=>{const d=el("button","rmobj rm-"+o.k);d.type="button";d.style.cssText=`left:${o.x}%;top:${o.y}%;width:${o.w}%;height:${o.h}%`;
+    const im=document.createElement("img");im.src="rx/kr_"+o.k+".png";im.alt="";im.onerror=()=>{im.remove();d.classList.add("ph");d.append(el("span","rme",o.emo),el("small",null,o.n))};d.append(im);
+    const items=o.places?LF.stock.filter(x=>o.places.includes(lfPlaceGuess(x))):null;const n=items?items.filter(lfWarn).length:o.cnt();if(n)d.append(el("i","rmbadge",String(n)));
+    if(items&&items.length&&!n)d.append(el("i","rmcount",String(items.length)));d.onclick=()=>o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw(),$("lifeBody").scrollTop=0);sc.append(d)});
+  B.append(sc);
+  const lg=el("div","rmlegend");ROOM.forEach(o=>{const b=lfBtn(o.emo+" "+o.n,"lfb2 small",()=>o.places?lfRoomSheet(o):(lfTab=o.tab,lfDraw()));lg.append(b)});B.append(lg)}
+function lfRoomSheet(o){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");ov.append(sh);document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  const draw=()=>{sh.innerHTML="";sh.append(el("div","lfdt",o.emo+" "+o.n+"の中"));const L=LF.stock.filter(x=>o.places.includes(lfPlaceGuess(x))).sort((a,b)=>lfWarn(b)-lfWarn(a));
+    if(!L.length)sh.append(el("p","lfmini","まだ何も入っていないよ。＋で入れてね"));
+    o.places.length>1&&o.places.forEach(pl=>{const sub=L.filter(x=>lfPlaceGuess(x)===pl);if(!sub.length)return;sh.append(el("div","rmpl",pl));sub.forEach(x=>sh.append(rmRow(x)))});
+    if(o.places.length===1)L.forEach(x=>sh.append(rmRow(x)));
+    const r=el("div","lfrow");r.append(lfBtn("＋ 入れる","lfb",()=>{ov.remove();lfStockEdit(null,null,o.places[0])}),lfBtn("閉じる","lfb2",()=>ov.remove()));sh.append(r)};
+  const rmRow=x=>{const r=el("div","lfhr");const d=lfDays(x.exp);r.append(x.pid?lfThumbEl(x.pid):el("span","lfth","📦"));const nm=el("span",null,lfName(x));r.append(nm);
+    r.append(el("small",lfWarn(x)?"lforg":null,(x.mode==="cnt"?`のこり${x.cnt||0}${x.unit||"こ"}`:LV[x.lv??4])+(d!=null?`・${d<0?"期限切れ":d===0?"今日まで":"あと"+d+"日"}`:"")));
+    if(x.mode==="cnt"){r.append(lfBtn("−","lfq",()=>{x.cnt=Math.max(0,(+x.cnt||0)-1);lfSave();draw()}))}else{r.append(lfBtn("−","lfq",()=>{x.lv=Math.max(0,(x.lv??4)-1);lfSave();draw()}))}
+    if(lfWarn(x)&&!LF.shop.some(y=>!y.done&&((x.pid&&y.pid===x.pid)||(!x.pid&&y.n===x.n))))r.append(lfBtn("🛒","lfx",()=>{lfShopAdd(x.pid?{pid:x.pid}:{n:x.n});toast("🛒 買い物リストに入れたよ");draw()}));return r};
+  draw()}
 /* ＋ すばやく追加 */
 function lfQuick(){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");sh.append(el("div","lfdt","何を追加する？"));const g=el("div","lfqgrid");
   const it=(ic,t,fn)=>{const b=el("button","lfqi");b.type="button";b.innerHTML=`<span>${ic}</span><small>${t}</small>`;b.onclick=()=>{ov.remove();fn()};g.append(b)};
   it("🛒","買うもの",async()=>{const v=await lfPrompt("買うものは？","");if(v&&v.trim()){lfShopAdd({n:v.trim()});toast("🛒 "+v.trim()+" を追加したよ");lfDraw()}});
   it("📷","バーコード",lfScanAdd);
-  it("✅","やること",async()=>{const o=await lfForm("やることを追加",[{k:"t",l:"やること",ph:"例：年賀状を出す"},{k:"due",l:"いつまで？（なくてもOK）",t:"date"}],"追加");if(o&&o.t.trim()){LF.todo.push({id:lfId(),t:o.t.trim(),due:o.due,done:false,ts:Date.now()});lfSave();lfDraw()}});
+  it("✅","やること",()=>tdEdit());
   it("🧾","レシート",lfReceipt);it("💴","支出",()=>lfBookEdit());
   it("📝","メモ",async()=>{const o=await lfForm("メモ",[{k:"t",l:"",t:"area",rows:5,ph:"思いついたことをさっと"}],"貼る");if(o&&o.t.trim()){LF.memo.push({id:lfId(),t:o.t.trim(),ts:Date.now(),c:MEMOC[LF.memo.length%MEMOC.length],pin:false});lfSave();lfDraw()}});
   it("💡","アイデア",()=>lfIdeaEdit());it("📦","ストック",()=>lfStockEdit());it("🌱","植物",()=>gdEdit());
@@ -2901,7 +2934,7 @@ function lfQuick(){const ov=el("div","lfov lfsheetov");const sh=el("div","lfshee
 const LFCHEER=["やったね！","おつかれさま","えらい！","いい感じ♪","ひとつ前進だね"];
 function lfCheer(node,ic){try{const r=node.getBoundingClientRect();for(let i=0;i<8;i++){const s=el("div","lfspark",i%2?"✨":ic||"✨");s.style.left=(r.left+r.width/2)+"px";s.style.top=(r.top+r.height/2)+"px";const a=i/8*Math.PI*2;s.style.setProperty("--dx",Math.cos(a)*46+"px");s.style.setProperty("--dy",Math.sin(a)*46+"px");document.body.append(s);setTimeout(()=>s.remove(),700)}}catch(e){}
   if(Math.random()<.5)toast(LFCHEER[Math.floor(Math.random()*LFCHEER.length)])}
-function lfCount(k){if(k==="shop")return LF.shop.filter(x=>!x.done).length;if(k==="stock")return LF.stock.filter(x=>lfWarn(x)).length;if(k==="todo")return LF.todo.filter(x=>!x.done&&x.due&&lfDays(x.due)<=0).length;if(k==="fixed")return LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length;if(k==="garden")return gdWarnN();return 0}
+function lfCount(k){if(k==="shop")return LF.shop.filter(x=>!x.done).length;if(k==="stock")return LF.stock.filter(x=>lfWarn(x)).length;if(k==="todo")return LF.todo.filter(x=>x.rep?tdToday(x)&&!tdDone(x):!x.done&&x.due&&lfDays(x.due)<=0).length;if(k==="fixed")return LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length;if(k==="garden")return gdWarnN();return 0}
 function lfBadge(){const b=$("lifeBtn");if(!b)return;const n=lfCount("stock")+lfCount("todo")+lfCount("fixed")+lfCount("garden");b.classList.toggle("dot",n>0)}
 function lfNotice(){const w=LF.stock.filter(x=>lfWarn(x)),t=LF.todo.filter(x=>!x.done&&x.due&&lfDays(x.due)<=0),f=LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=2});
   const m=[];if(w.length)m.push(`📦 ${w.slice(0,2).map(x=>lfName(x)).join("、")}${w.length>2?"など":""}がそろそろだよ`);if(t.length)m.push(`✅ 今日までのやることが${t.length}つあるよ`);if(f.length)m.push(`📅 ${f[0].n}の支払いがもうすぐだよ`);const g=gdWarnN();if(g)m.push(`🌿 お庭のお手入れが${g}つあるよ`);m.forEach((x,i)=>setTimeout(()=>toast(x),i*3500))}
@@ -2948,11 +2981,11 @@ function lfStock(B){const r=el("div","lfrow");r.append(lfBtn("➕ ストック�
     if(x.mode==="cnt"){lv.append(lfBtn("−","lfq",()=>{x.cnt=Math.max(0,(+x.cnt||0)-1);lfSave();lfDraw()}),el("span","lfcnt",`のこり ${x.cnt||0}${x.unit||"こ"}`),lfBtn("＋","lfq",()=>{x.cnt=(+x.cnt||0)+1;lfSave();lfDraw()}))}
     else{const bar=el("div","lfbar");for(let k=1;k<=4;k++){const s=el("button",k<=(x.lv??4)?"on":"");s.type="button";s.title=LV[k];s.onclick=()=>{x.lv=(x.lv??4)===k?k-1:k;lfSave();lfDraw()};bar.append(s)}lv.append(bar,el("span","lfcnt",LV[x.lv??4]))}
     c.append(lv);if(lfWarn(x)&&!LF.shop.some(y=>!y.done&&((x.pid&&y.pid===x.pid)||(!x.pid&&y.n===x.n))))c.append(lfBtn("🛒 買い物リストに入れる","lfb2 wide",()=>{lfShopAdd(x.pid?{pid:x.pid}:{n:x.n});toast("🛒 追加したよ");lfDraw()}));B.append(c)})}
-async function lfStockEdit(x,pid){const s=x||{mode:"lv",lv:4,cnt:1,unit:"こ",low:1,exp:"",remind:3,pid:pid||"",n:""};
+async function lfStockEdit(x,pid,place){const s=x||{mode:"lv",lv:4,cnt:1,unit:"こ",low:1,exp:"",remind:3,pid:pid||"",n:"",place:place||""};
   const opts=["（自分で名前を入れる）",...Object.entries(LF.prod).map(([k,p])=>p.n)];const ids=["",...Object.keys(LF.prod)];
-  const o=await lfForm(x?"ストックを編集":"ストックを追加",[{k:"pi",l:"登録した商品から選ぶ",t:"sel",o:opts,v:opts[Math.max(0,ids.indexOf(s.pid))]},{k:"n",l:"名前（商品を選ばないとき）",v:s.n,ph:"例：トイレットペーパー"},{k:"mode",l:"残りの数え方",t:"sel",o:["ざっくり（たっぷり〜なし）","個数で数える"],v:s.mode==="cnt"?"個数で数える":"ざっくり（たっぷり〜なし）"},{k:"cnt",l:"個数（個数で数えるとき）",t:"number",v:s.cnt},{k:"unit",l:"単位",v:s.unit,ph:"こ・本・ロール"},{k:"low",l:"この数以下で「そろそろ」",t:"number",v:s.low},{k:"exp",l:"賞味・消費期限（なくてもOK）",t:"date",v:s.exp},{k:"remind",l:"期限の何日前に知らせる？",t:"number",v:s.remind}],x?"保存":"追加");
+  const o=await lfForm(x?"ストックを編集":"ストックを追加",[{k:"pi",l:"登録した商品から選ぶ",t:"sel",o:opts,v:opts[Math.max(0,ids.indexOf(s.pid))]},{k:"n",l:"名前（商品を選ばないとき）",v:s.n,ph:"例：トイレットペーパー"},{k:"mode",l:"残りの数え方",t:"sel",o:["ざっくり（たっぷり〜なし）","個数で数える"],v:s.mode==="cnt"?"個数で数える":"ざっくり（たっぷり〜なし）"},{k:"cnt",l:"個数（個数で数えるとき）",t:"number",v:s.cnt},{k:"unit",l:"単位",v:s.unit,ph:"こ・本・ロール"},{k:"low",l:"この数以下で「そろそろ」",t:"number",v:s.low},{k:"place",l:"置き場所（お部屋の家具に入るよ）",t:"sel",o:STPLACES,v:s.place||lfPlaceGuess(s)},{k:"exp",l:"賞味・消費期限（なくてもOK）",t:"date",v:s.exp},{k:"remind",l:"期限の何日前に知らせる？",t:"number",v:s.remind}],x?"保存":"追加");
   if(!o)return;const P=ids[opts.indexOf(o.pi)]||"";if(!P&&!o.n.trim()){toast("名前を入れてね");return}
-  Object.assign(s,{pid:P,n:o.n.trim(),mode:o.mode.startsWith("個数")?"cnt":"lv",cnt:+o.cnt||0,unit:o.unit||"こ",low:+o.low||0,exp:o.exp,remind:+o.remind||0});
+  Object.assign(s,{place:o.place,pid:P,n:o.n.trim(),mode:o.mode.startsWith("個数")?"cnt":"lv",cnt:+o.cnt||0,unit:o.unit||"こ",low:+o.low||0,exp:o.exp,remind:+o.remind||0});
   if(!x){s.id=lfId();LF.stock.push(s)}lfSave();lfDraw()}
 async function lfDelAsk(msg,fn){if(await askBox(msg,"消す","やめる")){fn();lfSave();lfDraw()}}
 
@@ -2967,15 +3000,44 @@ async function lfICS(){const ev=[];const d8=s=>s.replace(/-/g,"");const add=(dat
   catch(e){try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="adh-reminders.ics";document.body.append(a);a.click();a.remove();toast("📅 ファイルを保存したよ")}catch(_){toast("保存できなかったよ……")}}}
 
 /* --- やること --- */
-function lfTodo(B){const add=el("div","lfadd");const i=document.createElement("input");i.className="lfin";i.placeholder="やることを入力";const dt=document.createElement("input");dt.type="date";dt.className="lfin lfdate";
-  const go=()=>{const v=i.value.trim();if(!v)return;LF.todo.push({id:lfId(),t:v,due:dt.value,done:false,ts:Date.now()});lfSave();lfDraw()};i.onkeydown=e=>{if(e.key==="Enter")go()};add.append(i,dt,lfBtn("追加","lfb",go));B.append(add);
-  const L=LF.todo.slice().sort((a,b)=>a.done-b.done||((a.due||"9")>(b.due||"9")?1:-1));lfHead(B,"✅ やること",`のこり ${L.filter(x=>!x.done).length}こ`);
-  if(!L.length)lfEmpty(B,"やることを入れておくと、期限の日に教えるね");
-  L.forEach(x=>{const row=el("div","lfit"+(x.done?" done":""));const ck=el("button","lfck",x.done?"✓":"");ck.type="button";ck.onclick=()=>{x.done=!x.done;x.dt=Date.now();lfSave();if(x.done)lfCheer(ck,"✅");setTimeout(lfDraw,x.done?350:0)};
-    const nm=el("div","lfnm");nm.append(el("b",null,x.t));const d=lfDays(x.due);if(d!=null&&!x.done)nm.append(el("small",d<0?"lfred":d<=1?"lforg":null,d<0?`${-d}日すぎてる`:d===0?"今日まで":d===1?"明日まで":`${x.due.slice(5).replace("-","/")}まで（あと${d}日）`));
-    row.append(ck,nm,lfBtn("🗑","lfx",()=>{LF.todo=LF.todo.filter(y=>y!==x);lfSave();lfDraw()}));B.append(row)});
-  if(L.some(x=>x.done))B.append(lfBtn("終わったものを片付ける","lfb2 wide",()=>{LF.todo=LF.todo.filter(x=>!x.done);lfSave();lfDraw()}))}
-
+const WDN="日月火水木金土";
+const lfWd=()=>new Date(Date.now()+9*3600e3).getUTCDay();
+function tdToday(x){if(x.rep==="daily")return true;if(x.rep==="weekly")return (x.wds||[]).includes(lfWd());return false}
+function tdDone(x){return x.rep?x.doneOn===lfToday():x.done}
+function tdToggle(x){if(x.rep){x.doneOn=x.doneOn===lfToday()?"":lfToday()}else{x.done=!x.done;x.dt=Date.now()}lfSave();return tdDone(x)}
+function tdRepTxt(x){return x.rep==="daily"?"毎日":x.rep==="weekly"?"毎週"+(x.wds||[]).map(d=>WDN[d]).join("・"):""}
+async function tdEdit(x){const s=x||{t:"",due:"",time:"",rep:"",wds:[lfWd()]};const wdBox=el("div","tdwds");const sel=new Set(s.wds||[]);
+  WDN.split("").forEach((w,i)=>{const b=el("button",sel.has(i)?"on":"",w);b.type="button";b.onclick=()=>{sel.has(i)?sel.delete(i):sel.add(i);b.classList.toggle("on")};wdBox.append(b)});
+  const o=await lfForm(x?"やることを編集":"やることを追加",[{k:"t",l:"やること",v:s.t,ph:"例：ゴミを出す"},{k:"time",l:"時間（なくてもOK・タイムラインに並ぶよ）",t:"time",v:s.time},{k:"rep",l:"くりかえし",t:"sel",o:["なし","毎日","毎週"],v:s.rep==="daily"?"毎日":s.rep==="weekly"?"毎週":"なし",node:wdBox},{k:"due",l:"いつまで？（くりかえさないとき）",t:"date",v:s.due}].concat(x?[{k:"del",l:"消すときは「けす」と入力",v:""}]:[]),x?"保存":"追加");
+  if(!o)return;if(x&&o.del.trim()==="けす"){LF.todo=LF.todo.filter(y=>y!==x);lfSave();lfDraw();return}if(!o.t.trim())return;
+  Object.assign(s,{t:o.t.trim(),time:o.time,rep:o.rep==="毎日"?"daily":o.rep==="毎週"?"weekly":"",wds:[...sel].sort(),due:o.rep==="なし"?o.due:""});if(s.rep==="weekly"&&!s.wds.length)s.wds=[lfWd()];
+  if(!x){s.id=lfId();s.done=false;s.ts=Date.now();LF.todo.push(s)}lfSave();lfDraw()}
+function lfTodo(B){const add=el("div","lfadd");const i=document.createElement("input");i.className="lfin";i.placeholder="やることを入力";
+  const go=()=>{const v=i.value.trim();if(!v)return;LF.todo.push({id:lfId(),t:v,due:"",done:false,ts:Date.now()});lfSave();lfDraw()};i.onkeydown=e=>{if(e.key==="Enter")go()};add.append(i,lfBtn("追加","lfb",go),lfBtn("⏰","lfb2",()=>tdEdit()));B.append(add);
+  const rep=LF.todo.filter(x=>x.rep),one=LF.todo.filter(x=>!x.rep).sort((a,b)=>a.done-b.done||((a.due||"9")+(a.time||"")>(b.due||"9")+(b.time||"")?1:-1));
+  const row=x=>{const dn=tdDone(x);const r=el("div","lfit"+(dn?" done":""));const ck=el("button","lfck",dn?"✓":"");ck.type="button";ck.onclick=()=>{const d=tdToggle(x);if(d)lfCheer(ck,"✅");setTimeout(lfDraw,d?350:0)};
+    const nm=el("div","lfnm");nm.append(el("b",null,x.t));const meta=[];if(x.time)meta.push("⏰"+x.time);if(x.rep)meta.push("🔁"+tdRepTxt(x)+(tdToday(x)?"（今日）":""));const d=lfDays(x.due);
+    let cls=null;if(d!=null&&!dn){cls=d<0?"lfred":d<=1?"lforg":null;meta.push(d<0?`${-d}日すぎてる`:d===0?"今日まで":d===1?"明日まで":`${x.due.slice(5).replace("-","/")}まで（あと${d}日）`)}
+    if(meta.length)nm.append(el("small",cls,meta.join("・")));r.append(ck,nm,lfBtn("✏️","lfx",()=>tdEdit(x)));return r};
+  lfHead(B,"✅ やること",`のこり ${one.filter(x=>!x.done).length}こ`);if(!one.length)lfEmpty(B,"やることを入れておくと、期限の日に教えるね。⏰で時間やくりかえしも決められるよ");one.forEach(x=>B.append(row(x)));
+  if(one.some(x=>x.done))B.append(lfBtn("終わったものを片付ける","lfb2 wide",()=>{LF.todo=LF.todo.filter(x=>x.rep||!x.done);lfSave();lfDraw()}));
+  lfHead(B,"🔁 くりかえすこと",rep.length?`${rep.length}こ`:"");if(!rep.length)lfEmpty(B,"ゴミの日や洗濯など、毎日・毎週のことを入れるとタイムラインに出るよ");rep.forEach(x=>B.append(row(x)))}
+/* --- タイムライン（今日の流れ） --- */
+function lfTimeline(){const T=[],today=lfToday(),cfg=LF.cfg||{};
+  LF.todo.forEach(x=>{if(x.rep?tdToday(x):(!x.done&&x.due&&lfDays(x.due)<=0)||(!x.done&&x.time&&!x.due))T.push({t:x.time||"",ic:x.rep?"🔁":"✅",tx:x.t,sub:!x.rep&&x.due&&lfDays(x.due)<0?"期限すぎ":"",done:tdDone(x),c:"#B0653E",act:()=>tdToggle(x),tab:"todo"})});
+  gdState().forEach(p=>{const d=gdDue(p);if(d.w!=null&&d.w<=0)T.push({t:cfg.gTime||"07:00",ic:"💧",tx:p.name+"に水やり",c:"#6BAA6B",act:()=>{p.lw=today;lfSave();return true},tab:"garden"});if(d.f!=null&&d.f<=0)T.push({t:cfg.gTime||"07:00",ic:"🌱",tx:p.name+"に肥料",c:"#6BAA6B",act:()=>{p.lf=today;lfSave();return true},tab:"garden"})});
+  LF.fixed.forEach(x=>{if(lfNextPay(x)===0)T.push({t:"09:00",ic:"💴",tx:x.n+"の支払い "+yen(x.amt),c:"#7F77DD",tab:"fixed"})});
+  LF.stock.forEach(x=>{const d=lfDays(x.exp);if(d!=null&&d<=0)T.push({t:"12:00",ic:"⏳",tx:lfName(x)+(d<0?"の期限が切れてるよ":"の期限は今日"),c:"#E08A3C",tab:"stock"})});
+  const sh=LF.shop.filter(x=>!x.done).length;if(sh)T.push({t:cfg.sTime||"18:00",ic:"🛒",tx:`買い物 ${sh}こ`,sub:LF.shop.filter(x=>!x.done).slice(0,3).map(lfName).join("・"),c:"#C99A2E",tab:"shop"});
+  return T.sort((a,b)=>(a.t||"99")>(b.t||"99")?1:-1)}
+function lfTimelineCard(B){const T=lfTimeline();const now=new Date(Date.now()+9*3600e3);const hm=String(now.getUTCHours()).padStart(2,"0")+":"+String(now.getUTCMinutes()).padStart(2,"0");
+  const c=el("div","lfcard tlcard");const hd=el("div","lfch");hd.append(el("span","lfci","🕒"),el("b",null,"今日の流れ"),el("small",null,T.length?`${T.filter(x=>!x.done).length}つ`:"なし"));c.append(hd);
+  if(!T.length){c.append(el("p","lfmini","今日の予定はないよ。やることに⏰で時間を入れると、ここに並ぶよ"));B.append(c);return}
+  const tl=el("div","tl");let nowPut=false;const putNow=()=>{if(nowPut)return;nowPut=true;const n=el("div","tlnow");n.append(el("span",null,"いま "+hm));tl.append(n)};
+  T.forEach(x=>{if(x.t&&x.t>hm)putNow();if(!x.t)putNow();const r=el("div","tlit"+(x.done?" done":"")+(x.t&&x.t<hm&&!x.done?" late":""));r.style.setProperty("--c",x.c);
+    r.append(el("span","tlt",x.t||"いつでも"));const bx=el("div","tlb");bx.append(el("b",null,x.ic+" "+x.tx));if(x.sub)bx.append(el("small",null,x.sub));r.append(bx);
+    if(x.act){const ck=lfBtn(x.done?"✓":"","lfck",()=>{const d=x.act();if(d!==false)lfCheer(ck,x.ic);setTimeout(lfDraw,350)});r.append(ck)}else{const go=lfBtn("›","lfx",()=>{lfTab=x.tab;lfDraw()});r.append(go)}
+    bx.onclick=()=>{lfTab=x.tab;lfDraw();$("lifeBody").scrollTop=0};tl.append(r)});putNow();c.append(tl);B.append(c)}
 /* --- 家計簿 --- */
 let lfMonth=lfToday().slice(0,7);
 function lfBook(B){const r=el("div","lfrow");r.append(lfBtn("📷 レシートを撮る","lfb",lfReceipt),lfBtn("✏️ 手入力","lfb2",()=>lfBookEdit()));B.append(r);
@@ -3403,6 +3465,18 @@ function patOffer(){if(window.__patOn)return;if(busy){toast("いまはお話し�
 .lfqgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lfqi{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:#fff;border-radius:16px;padding:14px 4px;font:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(90,58,44,.12);color:#3A2A22}.lfqi span{font-size:28px}.lfqi small{font-size:12px;font-weight:700}
 .lfspark{position:fixed;z-index:2000;pointer-events:none;font-size:16px;transform:translate(-50%,-50%);animation:lfsp .7s ease-out forwards}@keyframes lfsp{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.4);opacity:0}}
 .lfck{transition:transform .15s}.lfck:active{transform:scale(1.25)}
+.rmtip{text-align:center;margin:2px 0 8px}.rmscene{position:relative;width:100%;max-width:520px;margin:0 auto;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:#F3E3CF;box-shadow:0 2px 8px rgba(90,58,44,.18)}
+.rmscene.noart{background:linear-gradient(#F3E3CF 0 66%,#D9B98F 66% 100%)}.rmbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rmobj{position:absolute;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .12s}.rmobj:active{transform:scale(.96)}.rmobj img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+.rmobj.ph{background:rgba(255,255,255,.75);border:2px dashed #C9B29C;border-radius:12px;color:#5A3A2C}.rme{font-size:28px}.rmobj.ph small{font-size:11px;font-weight:700}
+.rm-window.ph{background:#BFE0F2}.rm-fridge.ph{background:#EEF1F2}.rm-desk.ph{background:#E8D3B6}.rm-board.ph{background:#D9B98F}
+.rmbadge,.rmcount{position:absolute;top:-6px;right:-6px;font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:2px 7px;color:#fff;background:#E5533D;box-shadow:0 1px 3px rgba(0,0,0,.3)}.rmcount{background:#6b4a3a}
+.rmlegend{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}.rmpl{font-size:12px;font-weight:700;color:#8a6a58;margin:10px 0 2px}
+.tdwds{display:flex;gap:4px;margin-top:6px}.tdwds button{flex:1;border:1.5px solid #d9c3ad;background:#fff;border-radius:10px;padding:6px 0;font:inherit;font-weight:700;color:#6b4a3a}.tdwds button.on{background:#B0653E;border-color:#B0653E;color:#fff}
+.tl{position:relative;margin:4px 0 2px 4px;border-left:2px solid #E7D7C4;padding-left:12px}.tlit{position:relative;display:flex;align-items:center;gap:8px;padding:6px 0}.tlit::before{content:"";position:absolute;left:-18px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tlt{font-size:12px;font-weight:700;color:#8a6a58;width:52px;flex:none}.tlb{flex:1;min-width:0;display:flex;flex-direction:column;background:#FBF5EC;border-radius:10px;padding:6px 9px;cursor:pointer}.tlb b{font-size:13.5px;font-weight:700}.tlb small{font-size:11.5px;color:#8a6a58}
+.tlit.done{opacity:.5}.tlit.done .tlb b{text-decoration:line-through}.tlit.late .tlt{color:#C0544A}.tlit .lfck{width:26px;height:26px}
+.tlnow{position:relative;height:0;border-top:2px dashed #E5533D;margin:6px 0 6px -14px}.tlnow span{position:absolute;right:0;top:-10px;background:#E5533D;color:#fff;font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px}
 .cdopen{border-color:#B0653E}
 .cdtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.cdtop div{background:#fffdf6;border-radius:12px;padding:8px;text-align:center;color:var(--ink);font-size:12px}.cdtop b{display:block;font-size:22px}
 .cdrev{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fffdf6;color:var(--ink)}
