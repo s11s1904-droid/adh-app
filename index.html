@@ -440,6 +440,7 @@ ruby{ruby-align:center}ruby rt{font-size:.55em;color:#b07a5a;font-weight:400;let
 .pth.bad{box-shadow:0 0 0 2px #b3243a}.pmiss{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff8a8a;font-size:26px;font-weight:700}
 #patP header>span:last-child{display:flex;gap:6px}
 </style>
+<script src="mg_paint.js"></script>
 </head>
 <body>
 <div class="game" id="game">
@@ -2811,7 +2812,7 @@ function cdRun(B,L,rev){const S=cdState();let i=0,ok=0,again=[];const box=el("di
     c.due=cdToday()+(v===0?1:CD_GAP[c.b]);S[x.k]=c;if(c.b>=5){const mk=slog.gmark||(slog.gmark={});mk[x.k]=Object.assign({},mk[x.k],{known:true})}cdSave();i++;show()}
   show()}
 /* ---- くらし：買い物・ストック・やること・家計簿・固定費・アイデア帳・メモ ---- */
-const LF_DEF={shop:[],prod:{},stock:[],todo:[],book:[],fixed:[],idea:[],memo:[],garden:[],budget:0};
+const LF_DEF={shop:[],prod:{},stock:[],todo:[],book:[],fixed:[],idea:[],memo:[],garden:[],myg:null,budget:0};
 let LF=(()=>{try{return Object.assign(cl(LF_DEF),JSON.parse(localStorage.getItem("adh_life")||"{}"))}catch(e){return cl(LF_DEF)}})();
 let lfLoaded=false,lfChain=Promise.resolve(),LFIMG={};
 try{LFIMG=JSON.parse(localStorage.getItem("adh_lifeimg")||"{}")}catch(e){LFIMG={}}
@@ -2870,14 +2871,14 @@ function lfThumbEl(pid,big){const w=el("div","lfth"+(big?" big":""));const p=LF.
 /* --- パネル --- */
 let lfTab="home";
 const LFTABS=[["shop","🛒 買い物"],["stock","📦 ストック"],["todo","✅ やること"],["book","💴 家計簿"],["fixed","📅 固定費"],["garden","🌿 お庭"],["idea","💡 アイデア"],["memo","📝 メモ"]];
-const LFSEC=[["home","🏠","ホーム",["home"]],["room","🛋","お部屋",["room"]],["buy","🛒","買い物",["shop","stock"]],["money","💴","お金",["book","fixed"]],["garden","🌿","お庭",["garden"]],["note","📝","メモ帳",["todo","idea","memo"]]];
-const LFSUB={shop:"🛒 買うもの",stock:"📦 ストック",book:"🧾 家計簿",fixed:"📅 固定費",todo:"✅ やること",idea:"💡 アイデア",memo:"📝 メモ"};
+const LFSEC=[["home","🏠","ホーム",["home"]],["room","🛋","お部屋",["room"]],["buy","🛒","買い物",["shop","stock"]],["money","💴","お金",["book","fixed"]],["garden","🌿","お庭",["garden","mygarden","zukan"]],["note","📝","メモ帳",["todo","idea","memo"]]];
+const LFSUB={garden:"🏡 わが家",mygarden:"🌱 わたしの庭",zukan:"📖 図鑑",shop:"🛒 買うもの",stock:"📦 ストック",book:"🧾 家計簿",fixed:"📅 固定費",todo:"✅ やること",idea:"💡 アイデア",memo:"📝 メモ"};
 const lfSecOf=t=>LFSEC.find(x=>x[3].includes(t))||LFSEC[0];
 function lfOpen(tab){if(tab)lfTab=tab;$("lifeP").classList.add("open");lfDraw()}
 function lfDraw(){const P=$("lifeP"),B=$("lifeBody");const st=B.scrollTop;B.innerHTML="";const sec=lfSecOf(lfTab);
   $("lifeTitle").textContent=sec[0]==="home"?"🧺 くらし":sec[1]+" "+sec[2];
   if(sec[3].length>1){const sg=el("div","lfseg");sec[3].forEach(k=>{const b=el("button",k===lfTab?"on":"",LFSUB[k]);b.type="button";const n=lfCount(k);if(n)b.append(el("i",null,String(n)));b.onclick=()=>{lfTab=k;lfDraw();B.scrollTop=0};sg.append(b)});B.append(sg)}
-  ({home:lfHome,room:lfRoom,shop:lfShop,stock:lfStock,todo:lfTodo,book:lfBook,fixed:lfFixed,garden:lfGarden,idea:lfIdea,memo:lfMemo})[lfTab](B);B.append(el("div","lfpad"));
+  ({home:lfHome,room:lfRoom,shop:lfShop,stock:lfStock,todo:lfTodo,book:lfBook,fixed:lfFixed,garden:lfGarden,mygarden:lfMyGarden,zukan:lfZukan,idea:lfIdea,memo:lfMemo})[lfTab](B);B.append(el("div","lfpad"));
   let nav=P.querySelector(".lfnav");if(!nav){nav=el("div","lfnav");P.append(nav);const fab=el("button","lffab","＋");fab.type="button";fab.title="すばやく追加";fab.onclick=lfQuick;P.append(fab)}
   nav.innerHTML="";LFSEC.forEach(([k,ic,nm,tabs])=>{const b=el("button",k===sec[0]?"on":"");b.type="button";b.innerHTML=`<span>${ic}</span><small>${nm}</small>`;const n=tabs.reduce((a,t)=>a+(t==="home"?0:lfCount(t)),0);if(n)b.append(el("i",null,String(n)));b.onclick=()=>{lfTab=k===sec[0]?tabs[0]:(lfSecOf(lfTab)[0]===k?lfTab:tabs[0]);lfDraw();B.scrollTop=0};nav.append(b)});
   B.scrollTop=st}
@@ -2956,6 +2957,68 @@ function lfRoomSheet(o,onClose){const ov=el("div","lfov lfsheetov");const sh=el(
     if(x.mode==="cnt"){r.append(lfBtn("−","lfq",()=>{x.cnt=Math.max(0,(+x.cnt||0)-1);lfSave();draw()}))}else{r.append(lfBtn("−","lfq",()=>{x.lv=Math.max(0,(x.lv??4)-1);lfSave();draw()}))}
     if(lfWarn(x)&&!LF.shop.some(y=>!y.done&&((x.pid&&y.pid===x.pid)||(!x.pid&&y.n===x.n))))r.append(lfBtn("🛒","lfx",()=>{lfShopAdd(x.pid?{pid:x.pid}:{n:x.n});toast("🛒 買い物リストに入れたよ");draw()}));return r};
   draw()}
+
+/* --- わたしの庭：種から育てる。花の色は咲くまでランダム（実在する色だけ）。図鑑に集まる --- */
+const MGN=12,mgDayNum=()=>Math.floor((Date.now()+9*3600e3)/864e5);
+function mgS(){if(!LF.myg)LF.myg={plots:Array(MGN).fill(null),seeds:[{sp:"tulip",n:2},{sp:"pansy",n:2},{sp:"sunflower",n:2}],zk:{},deco:[{id:"d0",type:"bench",x:2.6,z:2.6,ry:-0.6},{id:"d1",type:"lantern",x:-3.6,z:-2.6,ry:0}],day:mgDayNum()};const g=LF.myg;while(g.plots.length<MGN)g.plots.push(null);return g}
+function mgSeedAdd(sp,gene,n){const g=mgS();const e=g.seeds.find(x=>x.sp===sp&&(x.gene||null)===(gene||null));if(e)e.n+=n;else g.seeds.push({sp,gene:gene||null,n})}
+function mgDry(p){return mgDayNum()-p.lw>MG.SP[p.sp].wi+1}
+function mgThirsty(){return mgS().plots.map((p,i)=>[p,i]).filter(([p])=>p&&mgDayNum()-p.lw>=MG.SP[p.sp].wi)}
+function mgStage(p){const t=MG.SP[p.sp].pts;let k=0;for(let i=0;i<t.length;i++)if(p.pts>=t[i])k=i;return k}
+function mgTick(){if(typeof MG==="undefined")return;const g=mgS(),T=mgDayNum(),ev=[];
+  for(let d=g.day+1;d<=T;d++)g.plots.forEach(p=>{if(!p)return;const sp=MG.SP[p.sp];if(p.stage>=5)return;
+    if(d-p.lw<=sp.wi){p.pts+=1+(d-(p.lf??-99)<=5?0.5:0);const st=mgStage(p);if(st>p.stage){p.stage=st;if(st===4&&!p.color){p.color=MG.rollColor(p.sp,p.fb||1,p.gene);ev.push(p)}}}});
+  g.day=T;ev.forEach(mgBloomed);if(ev.length)lfSave();return ev}
+function mgBloomed(p){const g=mgS(),c=MG.colorOf(p.sp,p.color),z=g.zk[p.sp]||(g.zk[p.sp]={}),isNew=!z[p.color];if(isNew)z[p.color]=lfToday();
+  const R=MG.RARE[c.r];setTimeout(()=>toast(`${MG.SP[p.sp].emo} ${MG.SP[p.sp].n}が咲いたよ！「${c.n}」${c.r!=="c"?"（"+R+"！）":""}${isNew?" 図鑑に登録したよ":""}`),400);
+  if(isNew)try{earn(c.r==="s"?50:c.r==="r"?20:5,c.r==="s"?20:8,"図鑑："+MG.SP[p.sp].n+"・"+c.n)}catch(e){}}
+function mgPlots(){return mgS().plots.map(p=>p&&{sp:p.sp,stage:p.stage,color:p.color||null,dry:mgDry(p),rare:p.color?MG.colorOf(p.sp,p.color).r:null,seed:p.seed})}
+let mgFrame=null,mgBackCb=null;
+function mgSync(){if(mgFrame&&mgFrame.dataset.ready)mgFrame.contentWindow.postMessage({type:"mg-state",plots:mgPlots(),deco:mgS().deco},"*")}
+function mg3D(){mgTick();let ov=$("mgP");if(!ov){ov=el("div","gd3d");ov.id="mgP";const h=el("div","gd3dh");h.append(el("b",null,"🌱 わたしの庭"),el("span","mgh"));const r=el("div","lfrow mgrow");
+    r.append(lfBtn("💧 まとめて水やり","gdclose",()=>{mgWaterAll()}),lfBtn("閉じる","gdclose",()=>{ov.classList.remove("open");if(lfTab==="mygarden")lfDraw()}));h.append(r);
+    mgFrame=document.createElement("iframe");mgFrame.src="garden3d.html";ov.append(h,mgFrame);$("game").append(ov)}
+  ov.classList.add("open");mgSync()}
+function mgWaterAll(){const t=mgThirsty();const g=mgS();let n=0;g.plots.forEach(p=>{if(p&&p.lw!==mgDayNum()){p.lw=mgDayNum();n++}});lfSave();mgSync();
+  toast(n?`💧 ${n}株に水やりしたよ。明日また少し育つよ`:"今日はもう水やりしてあるよ");if(n)try{earn(2,2,"お庭の水やり",null,"mgw"+mgDayNum())}catch(e){}if(lfTab==="mygarden")lfDraw()}
+function mgPlotSheet(i){mgTick();const g=mgS(),p=g.plots[i];const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");ov.append(sh);document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  const done=()=>{ov.remove();lfSave();mgSync();if(lfTab==="mygarden"||lfTab==="zukan")lfDraw()};
+  if(!p){sh.append(el("div","lfdt",`🟫 区画 ${i+1}：何を植える？`));const L=g.seeds.filter(x=>x.n>0);if(!L.length)sh.append(el("p","lfmini","種がないよ。種屋さんで買うか、咲いた花から種をとってね"));
+    const gr=el("div","mgseeds");L.forEach(x=>{const c=x.gene&&MG.colorOf(x.sp,x.gene);const b=el("button","mgseed");b.type="button";b.innerHTML=`<span>${MG.SP[x.sp].emo}</span><b>${MG.SP[x.sp].n}</b><small>${c?c.n+"の種":"種"} ×${x.n}</small>`;
+      b.onclick=()=>{x.n--;g.seeds=g.seeds.filter(y=>y.n>0);g.plots[i]={sp:x.sp,pts:0,stage:0,lw:mgDayNum(),lf:null,sown:lfToday(),gene:x.gene||null,seed:Math.floor(Math.random()*1e6)};toast(`🌱 ${MG.SP[x.sp].n}の種をまいたよ。毎日お水をあげてね`);done()};gr.append(b)});sh.append(gr);
+    const r=el("div","lfrow");r.append(lfBtn("🌰 種屋さん","lfb2",()=>{ov.remove();mgShop()}),lfBtn("閉じる","lfb2",()=>ov.remove()));sh.append(r);return}
+  const sp=MG.SP[p.sp],c=p.color&&MG.colorOf(p.sp,p.color),T=mgDayNum(),need=T-p.lw>=sp.wi,next=sp.pts[p.stage+1];
+  const cv=document.createElement("canvas");cv.width=192;cv.height=288;cv.className="mgpic";MG.paintPlant(cv,p.sp,p.stage,c,mgDry(p),p.seed);
+  const top=el("div","mgtop");const info=el("div","mginfo");info.append(el("div","lfdt",`${sp.emo} ${sp.n}`),el("div",null,`いま：${MG.STAGES[p.stage]}${next!=null?`（次まであと${Math.max(1,Math.ceil(next-p.pts))}日くらい）`:""}`),
+    el("div",mgDry(p)?"lforg":null,p.lw===T?"💧 今日はお水をあげたよ":mgDry(p)?"💧 土がからからでしおれてる…":need?"💧 そろそろお水がほしいな":"🌿 元気だよ"),
+    el("div",null,p.lf!=null&&T-p.lf<=5?"🌱 肥料が効いてる":""));if(c){const t=el("div","mgcol");t.innerHTML=`🎨 <b>${c.n}</b> <i class="rr ${c.r}">${MG.RARE[c.r]}</i>`;info.append(t)}else if(p.stage>=3)info.append(el("div","lfmini","何色が咲くかは、咲いてからのお楽しみ"));
+  top.append(cv,info);sh.append(top);const r=el("div","lfrow mgacts");
+  r.append(lfBtn(p.lw===T?"💧 済み":"💧 水やり",p.lw===T?"lfb2":"lfb",()=>{if(p.lw===T){toast("今日はもうあげたよ");return}p.lw=T;try{earn(2,2,"お庭の水やり",null,"mgw"+T)}catch(e){}toast("💧 お水をあげたよ");done()}));
+  if(p.stage<4)r.append(lfBtn("🌱 肥料 ☕5","lfb2",()=>{if(!buy(5))return;try{saveEcon()}catch(e){}p.lf=T;if(p.stage===3)p.fb=1.6;toast(p.stage===3?"🌱 つぼみに肥料をあげたよ。めずらしい色が出やすくなるかも":"🌱 肥料をあげたよ。育つのが早くなるよ");done()}));
+  if(p.stage===5)r.append(lfBtn("🌰 種をとる","lfb",()=>{const n=p.sp==="sunflower"?3+Math.floor(Math.random()*3):1+Math.floor(Math.random()*3);mgSeedAdd(p.sp,p.color,n);toast(`🌰 ${c?c.n+"の":""}種が${n}つとれたよ`);
+    if(sp.life==="keep"){p.pts=sp.pts[3];p.stage=3;p.fb=null}else g.plots[i]=null;done()}));
+  sh.append(r);const r2=el("div","lfrow");r2.append(lfBtn("🗑 抜く","lfb2",async()=>{if(await askBox(`${sp.n}を抜いてもいい？`,"抜く","やめる")){g.plots[i]=null;done()}}),lfBtn("閉じる","lfb2",()=>ov.remove()));sh.append(r2);
+  sh.append(el("p","lfnote",sp.tip))}
+function mgShop(){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");ov.append(sh);document.body.append(ov);ov.onclick=e=>{if(e.target===ov)ov.remove()};
+  sh.append(el("div","lfdt","🌰 種屋さん"),el("p","lfmini",`☕コーヒー豆で種が買えるよ（いま ☕${econ.beans}）`));const gr=el("div","mgseeds");
+  Object.entries(MG.SP).forEach(([k,sp])=>{const b=el("button","mgseed");b.type="button";b.innerHTML=`<span>${sp.emo}</span><b>${sp.n}</b><small>☕${sp.price}・${sp.season}</small>`;b.onclick=()=>{if(!buy(sp.price))return;try{saveEcon()}catch(e){}mgSeedAdd(k,null,1);lfSave();toast(`🌰 ${sp.n}の種を買ったよ`);ov.remove();if(lfTab==="mygarden")lfDraw()};gr.append(b)});
+  sh.append(gr);const r=el("div","lfrow");r.append(lfBtn("閉じる","lfb2",()=>ov.remove()));sh.append(r)}
+function lfMyGarden(B){mgTick();const g=mgS(),T=mgDayNum();
+  const hero=el("div","mghero");hero.append(el("b",null,"🌱 わたしの庭"),el("small",null,"種から育てて、どんな色が咲くか楽しみに待とう"),lfBtn("🌳 庭へ行く（3D）","lfb wide",mg3D));B.append(hero);
+  const th=mgThirsty();const r=el("div","lfrow");r.append(lfBtn(th.length?`💧 まとめて水やり（${th.length}）`:"💧 まとめて水やり","lfb2",mgWaterAll),lfBtn("🌰 種屋さん","lfb2",mgShop));B.append(r);
+  lfHead(B,"🟫 花壇",`${g.plots.filter(Boolean).length}/${MGN}`);const gr=el("div","mgplots");
+  g.plots.forEach((p,i)=>{const b=el("button","mgplot"+(p&&mgDry(p)?" dry":""));b.type="button";
+    if(!p){b.innerHTML=`<span class="mgempty">＋</span><small>空き</small>`}else{const cv=document.createElement("canvas");cv.width=96;cv.height=144;MG.paintPlant(cv,p.sp,p.stage,p.color&&MG.colorOf(p.sp,p.color),mgDry(p),p.seed);b.append(cv);
+      const c=p.color&&MG.colorOf(p.sp,p.color);b.append(el("small",c&&c.r!=="c"?"rr "+c.r:null,c?c.n:MG.STAGES[p.stage]));if(T-p.lw>=MG.SP[p.sp].wi)b.append(el("i","mgdrop","💧"))}
+    b.onclick=()=>mgPlotSheet(i);gr.append(b)});B.append(gr);
+  const sd=g.seeds.filter(x=>x.n>0);lfHead(B,"🌰 種袋",sd.length?`${sd.reduce((a,x)=>a+x.n,0)}こ`:"");if(!sd.length)lfEmpty(B,"種がないよ。種屋さんへ行ってみよう");
+  const ch=el("div","lfchips");sd.forEach(x=>{const c=x.gene&&MG.colorOf(x.sp,x.gene);ch.append(el("span","lfchip",`${MG.SP[x.sp].emo} ${MG.SP[x.sp].n}${c?"（"+c.n+"）":""} ×${x.n}`))});B.append(ch);
+  B.append(el("p","lfnote","水をあげた日の次の日に1日分育つよ。肥料を入れると早く育って、つぼみのときにあげると、めずらしい色が出やすくなるの。咲いた花からとった種は、半分くらいの確率で親と同じ色になるよ"))}
+function lfZukan(B){mgTick();const g=mgS();let got=0,all=0;Object.entries(MG.SP).forEach(([k,sp])=>{all+=sp.colors.length;got+=Object.keys(g.zk[k]||{}).length});
+  const hd=el("div","mghero");hd.append(el("b",null,"📖 植物図鑑"),el("small",null,`見つけた花の色 ${got} / ${all}`));const bar=el("div","lfbb");bar.innerHTML=`<i style="width:${Math.round(got/all*100)}%;background:#6BAA6B"></i>`;hd.append(bar);B.append(hd);
+  Object.entries(MG.SP).forEach(([k,sp])=>{const z=g.zk[k]||{};const c=el("div","lfcard");const h=el("div","lfch");h.append(el("span","lfci",sp.emo),el("b",null,sp.n),el("small",null,`${Object.keys(z).length}/${sp.colors.length}`));c.append(h);
+    const gr=el("div","zkgrid");sp.colors.forEach(col=>{const has=!!z[col.id];const it=el("div","zkit"+(has?"":" lock"));const cv=document.createElement("canvas");cv.width=96;cv.height=96;MG.paintIcon(cv,k,col,!has);it.append(cv,el("small",null,has?col.n:"？？？"),el("i","rr "+col.r,MG.RARE[col.r]));
+      if(has)it.title=`${col.n}（${z[col.id]}に初めて咲いた）`;gr.append(it)});c.append(gr,el("p","lfnote",`${sp.season}。${sp.tip}`));B.append(c)})}
 /* ＋ すばやく追加 */
 function lfQuick(){const ov=el("div","lfov lfsheetov");const sh=el("div","lfsheet");sh.append(el("div","lfdt","何を追加する？"));const g=el("div","lfqgrid");
   const it=(ic,t,fn)=>{const b=el("button","lfqi");b.type="button";b.innerHTML=`<span>${ic}</span><small>${t}</small>`;b.onclick=()=>{ov.remove();fn()};g.append(b)};
@@ -2970,7 +3033,7 @@ function lfQuick(){const ov=el("div","lfov lfsheetov");const sh=el("div","lfshee
 const LFCHEER=["やったね！","おつかれさま","えらい！","いい感じ♪","ひとつ前進だね"];
 function lfCheer(node,ic){try{const r=node.getBoundingClientRect();for(let i=0;i<8;i++){const s=el("div","lfspark",i%2?"✨":ic||"✨");s.style.left=(r.left+r.width/2)+"px";s.style.top=(r.top+r.height/2)+"px";const a=i/8*Math.PI*2;s.style.setProperty("--dx",Math.cos(a)*46+"px");s.style.setProperty("--dy",Math.sin(a)*46+"px");document.body.append(s);setTimeout(()=>s.remove(),700)}}catch(e){}
   if(Math.random()<.5)toast(LFCHEER[Math.floor(Math.random()*LFCHEER.length)])}
-function lfCount(k){if(k==="shop")return LF.shop.filter(x=>!x.done).length;if(k==="stock")return LF.stock.filter(x=>lfWarn(x)).length;if(k==="todo")return LF.todo.filter(x=>x.rep?tdToday(x)&&!tdDone(x):!x.done&&x.due&&lfDays(x.due)<=0).length;if(k==="fixed")return LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length;if(k==="garden")return gdWarnN();return 0}
+function lfCount(k){if(k==="shop")return LF.shop.filter(x=>!x.done).length;if(k==="stock")return LF.stock.filter(x=>lfWarn(x)).length;if(k==="todo")return LF.todo.filter(x=>x.rep?tdToday(x)&&!tdDone(x):!x.done&&x.due&&lfDays(x.due)<=0).length;if(k==="fixed")return LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=3}).length;if(k==="garden")return gdWarnN();if(k==="mygarden")return mgThirsty().length;return 0}
 function lfBadge(){const b=$("lifeBtn");if(!b)return;const n=lfCount("stock")+lfCount("todo")+lfCount("fixed")+lfCount("garden");b.classList.toggle("dot",n>0)}
 function lfNotice(){const w=LF.stock.filter(x=>lfWarn(x)),t=LF.todo.filter(x=>!x.done&&x.due&&lfDays(x.due)<=0),f=LF.fixed.filter(x=>{const d=lfNextPay(x);return d!=null&&d<=2});
   const m=[];if(w.length)m.push(`📦 ${w.slice(0,2).map(x=>lfName(x)).join("、")}${w.length>2?"など":""}がそろそろだよ`);if(t.length)m.push(`✅ 今日までのやることが${t.length}つあるよ`);if(f.length)m.push(`📅 ${f[0].n}の支払いがもうすぐだよ`);const g=gdWarnN();if(g)m.push(`🌿 お庭のお手入れが${g}つあるよ`);m.forEach((x,i)=>setTimeout(()=>toast(x),i*3500))}
@@ -3064,6 +3127,7 @@ function lfTimeline(){const T=[],today=lfToday(),cfg=LF.cfg||{};
   gdState().forEach(p=>{const d=gdDue(p);if(d.w!=null&&d.w<=0)T.push({t:cfg.gTime||"07:00",ic:"💧",tx:p.name+"に水やり",c:"#6BAA6B",act:()=>{p.lw=today;lfSave();return true},tab:"garden"});if(d.f!=null&&d.f<=0)T.push({t:cfg.gTime||"07:00",ic:"🌱",tx:p.name+"に肥料",c:"#6BAA6B",act:()=>{p.lf=today;lfSave();return true},tab:"garden"})});
   LF.fixed.forEach(x=>{if(lfNextPay(x)===0)T.push({t:"09:00",ic:"💴",tx:x.n+"の支払い "+yen(x.amt),c:"#7F77DD",tab:"fixed"})});
   LF.stock.forEach(x=>{const d=lfDays(x.exp);if(d!=null&&d<=0)T.push({t:"12:00",ic:"⏳",tx:lfName(x)+(d<0?"の期限が切れてるよ":"の期限は今日"),c:"#E08A3C",tab:"stock"})});
+  try{const mt=mgThirsty();if(mt.length)T.push({t:cfg.gTime||"07:00",ic:"🌱",tx:`わたしの庭に水やり ${mt.length}株`,c:"#6BAA6B",act:()=>{mgWaterAll();return true},tab:"mygarden"})}catch(e){}
   const sh=LF.shop.filter(x=>!x.done).length;if(sh)T.push({t:cfg.sTime||"18:00",ic:"🛒",tx:`買い物 ${sh}こ`,sub:LF.shop.filter(x=>!x.done).slice(0,3).map(lfName).join("・"),c:"#C99A2E",tab:"shop"});
   return T.sort((a,b)=>(a.t||"99")>(b.t||"99")?1:-1)}
 function lfTimelineCard(B){const T=lfTimeline();const now=new Date(Date.now()+9*3600e3);const hm=String(now.getUTCHours()).padStart(2,"0")+":"+String(now.getUTCMinutes()).padStart(2,"0");
@@ -3205,7 +3269,8 @@ function gd3D(focus,place){gdWant={focus,place};let ov=$("gd3dP");if(!ov){ov=el(
   ov.classList.add("open");gdKick()}
 function gdKick(){if(!gdFrame||!gdFrame.dataset.ready)return;gdSync();const w=gdWant;gdWant=null;if(!w)return;const p=w.place&&gdState().find(q=>q.id===w.place);
   if(p)gdFrame.contentWindow.postMessage({type:"adh-place",id:p.id,name:p.name},"*");else if(w.focus)setTimeout(()=>gdFrame.contentWindow.postMessage({type:"adh-focus",id:w.focus},"*"),200)}
-addEventListener("message",e=>{if(!gdFrame||e.source!==gdFrame.contentWindow)return;const d=e.data||{};
+addEventListener("message",e=>{const d0=e.data||{};if(mgFrame&&e.source===mgFrame.contentWindow){if(d0.type==="mg-ready"){mgFrame.dataset.ready=1;mgSync()}if(d0.type==="mg-plot")mgPlotSheet(d0.i);if(d0.type==="mg-deco"){mgS().deco=d0.deco;lfSave()}if(d0.type==="mg-back-done"&&mgBackCb){const cb=mgBackCb;mgBackCb=null;cb(d0.handled)}return}
+  if(!gdFrame||e.source!==gdFrame.contentWindow)return;const d=e.data||{};
   if(d.type==="adh-ready"){gdFrame.dataset.ready=1;gdKick()}
   if(d.type==="adh-placed"&&d.id){const p=gdState().find(q=>q.id===d.id);if(p){p.x=d.x;p.z=d.z;lfSave();toast("📍 "+p.name+"の場所を決めたよ");if(lfTab==="garden")lfDraw()}}
   if(d.type==="adh-new"){const sp=GSPEC.find(x=>x[0]===d.look)||["pot","鉢植え","鉢植え"];const kind=sp[2];const n={id:lfId(),name:sp[1],kind,look:sp[0],place:"",planted:lfToday(),reg:lfToday(),water:GWATER[kind],fert:GFERT[kind],h:"",memo:"",x:d.x,z:d.z};gdState().push(n);lfSave();gdSync();toast(`🌱 ${sp[1]}を植えたよ。お庭の一覧で名前や手入れの日を変えられるよ`);if(lfTab==="garden"||lfTab==="home")lfDraw()}
@@ -3221,8 +3286,8 @@ $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garde
   function closeTop(){const ovs=[...document.body.children].filter(n=>n.tagName==="DIV"&&getComputedStyle(n).position==="fixed"&&+getComputedStyle(n).zIndex>=900&&getComputedStyle(n).display!=="none"&&!n.classList.contains("lfspark"));
     if(ovs.length){const o=ovs[ovs.length-1];const bs=[...o.querySelectorAll("button")];const no=bs.find(b=>/^(やめる|閉じる|あとで|キャンセル|今のまま|いいえ)/.test(b.textContent.trim()));if(no)no.click();else o.remove();return true}
     const gm=document.querySelector(".grpmenu");if(gm){gm.remove();document.querySelectorAll(".grp.on").forEach(b=>b.classList.remove("on"));return true}
-    const g3=$("gd3dP");if(g3&&g3.classList.contains("open")){return "3d"}
-    const opens=[...document.querySelectorAll("#game .open, body > .open")].filter(n=>n.id!=="gd3dP"&&!n.classList.contains("grp")&&getComputedStyle(n).display!=="none");
+    const g3=$("gd3dP");if(g3&&g3.classList.contains("open")){return "3d"}const m3=$("mgP");if(m3&&m3.classList.contains("open")){return "mg"}
+    const opens=[...document.querySelectorAll("#game .open, body > .open")].filter(n=>n.id!=="gd3dP"&&n.id!=="mgP"&&!n.classList.contains("grp")&&getComputedStyle(n).display!=="none");
     if(!opens.length)return false;opens.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0));const o=opens[0];
     if(o.id==="lifeP"&&lfTab!=="home"){lfTab="home";lfDraw();return true}
     if(o.id==="studyP"&&$("stBack").style.display!=="none"){$("stBack").click();return true}
@@ -3230,6 +3295,7 @@ $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garde
     const cl=hb.find(b=>/閉じる|しまう|×|✕/.test(b.textContent.trim())||b.dataset.close);if(cl){cl.click();return true}
     o.classList.remove("open");return true}
   addEventListener("popstate",()=>{const r=closeTop();
+    if(r==="mg"){mgBackCb=h=>{if(!h){$("mgP").classList.remove("open");if(lfTab==="mygarden")lfDraw()}};try{mgFrame.contentWindow.postMessage({type:"mg-back"},"*")}catch(e){$("mgP").classList.remove("open")}setTimeout(()=>{if(mgBackCb){mgBackCb=null;$("mgP").classList.remove("open")}},600);guard();return}
     if(r==="3d"){gdBackCb=h=>{if(!h)$("gd3dP").classList.remove("open")};try{gdFrame.contentWindow.postMessage({type:"adh-back"},"*")}catch(e){$("gd3dP").classList.remove("open")}setTimeout(()=>{if(gdBackCb){gdBackCb=null;$("gd3dP").classList.remove("open")}},600);guard();return}
     if(r){guard();return}
     if(Date.now()-lastBack<2000){window.history.back();return}
@@ -3527,6 +3593,14 @@ function patOffer(){if(window.__patOn)return;if(busy){toast("いまはお話し�
 .scanframe{position:absolute;left:12%;right:12%;top:34%;height:18%;border:3px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);overflow:hidden}.scanframe.ok{border-color:#6BD36B}.scanframe.photo{top:18%;height:52%;box-shadow:none;border-style:dashed}.scanframe.photo .scanline{display:none}
 .scanline{position:absolute;left:0;right:0;height:2px;background:#E5533D;animation:scl 1.6s ease-in-out infinite alternate}@keyframes scl{from{top:8%}to{top:88%}}
 .scanmsg{position:absolute;top:24%;left:0;right:0;text-align:center;color:#fff;font-weight:700;font-size:14px;text-shadow:0 1px 3px #000}.scanrow{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:16px;right:16px}
+.mghero{background:linear-gradient(135deg,#E8F2DE,#F6EFE2);border-radius:18px;padding:12px;margin:4px 0 10px;color:#2f4a26;display:flex;flex-direction:column;gap:4px}.mghero b{font-size:16px}.mghero small{color:#5f6f52;font-size:12px}
+.mgplots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.mgplot{position:relative;border:0;background:linear-gradient(#fff 0 62%,#E9DCC8 62%);border-radius:14px;padding:4px 2px 6px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;min-height:104px;box-shadow:0 1px 3px rgba(90,58,44,.15);color:#3a2a22}
+.mgplot canvas{width:56px;height:84px}.mgplot small{font-size:10.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mgplot.dry{outline:2px solid #E08A3C}.mgempty{font-size:26px;color:#b5a594;margin:20px 0 8px}.mgdrop{position:absolute;top:3px;right:4px;font-style:normal;font-size:13px}
+.mgseeds{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0}.mgseed{border:0;background:#fff;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(90,58,44,.15);color:#3a2a22;text-align:left}.mgseed span{font-size:24px}.mgseed small{font-size:11px;color:#8a6a58}
+.mgtop{display:flex;gap:12px;align-items:flex-end}.mgpic{width:96px;height:144px;background:linear-gradient(#EAF4E2,#fff);border-radius:12px;flex:none}.mginfo{display:flex;flex-direction:column;gap:4px;font-size:13px}.mginfo .lfdt{margin:0}.mgacts{flex-wrap:wrap}
+.rr{font-style:normal;font-size:10px;font-weight:700;border-radius:99px;padding:1px 7px;color:#fff;background:#9a8a7a}.rr.r{background:linear-gradient(90deg,#b07ad8,#e07aa8)}.rr.s{background:linear-gradient(90deg,#f0b429,#e0567a,#7a6cf0)}small.rr{color:#fff}
+.zkgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.zkit{display:flex;flex-direction:column;align-items:center;gap:2px;background:#FBF5EC;border-radius:12px;padding:6px 2px;text-align:center}.zkit canvas{width:52px;height:52px}.zkit small{font-size:10px;font-weight:700;line-height:1.3}.zkit.lock small{color:#b5a594}
+.mgh{flex:1}.mgrow{margin:0;gap:6px}.mgrow .gdclose{flex:none}
 .cdopen{border-color:#B0653E}
 .cdtop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}.cdtop div{background:#fffdf6;border-radius:12px;padding:8px;text-align:center;color:var(--ink);font-size:12px}.cdtop b{display:block;font-size:22px}
 .cdrev{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fffdf6;color:var(--ink)}
