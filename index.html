@@ -4259,6 +4259,7 @@ $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garde
     const g3=$("gd3dP");if(g3&&g3.classList.contains("open")){return "3d"}const m3=$("mgP");if(m3&&m3.classList.contains("open")){return "mg"}
     const opens=[...document.querySelectorAll("#game .open, body > .open")].filter(n=>n.id!=="gd3dP"&&n.id!=="mgP"&&!n.classList.contains("grp")&&getComputedStyle(n).display!=="none");
     if(!opens.length)return false;opens.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0));const o=opens[0];
+    if(o.id==="walkP"&&window.walkBack){walkBack();return true}
     if(o.id==="lifeP"&&lfTab!=="home"){lfTab="home";lfDraw();return true}
     if(o.id==="studyP"&&$("stBack").style.display!=="none"){$("stBack").click();return true}
     const hb=[...o.querySelectorAll("header button, button")].filter(b=>b.offsetParent!==null);const bk=hb.find(b=>/^(戻る|‹|←)/.test(b.textContent.trim()));if(bk){bk.click();return true}
@@ -6032,5 +6033,129 @@ setTimeout(refreshAll,2500);setTimeout(refreshAll,7000);
 })();
 </script>
 
+<script id="walkJs">
+/* ---------- お散歩：マップを歩いて、図鑑とつながるものを探す ---------- */
+(()=>{
+const K=2048/1932,W=2048,CELL=32,N=64,SZ=172;
+const css=document.createElement("style");css.textContent=`#walkP{background:#14201a;z-index:14;padding:0;overflow:hidden}
+#walkP canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.wkh{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:10px;z-index:2;pointer-events:none}.wkh>*{pointer-events:auto}
+.wkb{height:40px;border-radius:999px;border:2px solid #5a3a2c;background:#fffaf3;color:#3a2a22;font:inherit;font-weight:700;font-size:13px;padding:0 14px;cursor:pointer}
+.wkt{flex:1;min-width:0;text-align:center;color:#fffaf3;text-shadow:0 1px 4px #000,0 0 2px #000;font-weight:700;font-size:14px;line-height:1.35;pointer-events:none}.wkt small{display:block;font-size:11px;font-weight:500}
+.wksay{position:absolute;left:12px;right:12px;bottom:14px;z-index:2;background:rgba(255,250,243,.95);border:2px solid #5a3a2c;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.6;color:#3a2a22}
+.wkact{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:3;height:54px;min-width:190px;font-size:16px;background:#c8643c;color:#fff;border-color:#fffaf3}
+.wkact.hit{background:#d5121a;font-size:20px;animation:wkhit .18s infinite alternate}@keyframes wkhit{to{transform:translateX(-50%) scale(1.08)}}
+.wkov{position:absolute;inset:0;z-index:7;background:rgba(20,14,8,.6);display:flex;align-items:center;justify-content:center;padding:18px}
+.wkc{background:#fffaf3;border:2px solid #5a3a2c;border-radius:16px;width:100%;max-width:340px;padding:14px;color:#3a2a22;text-align:center;max-height:100%;overflow:auto}
+.wkc .pic{height:170px;border-radius:10px;background:#e9efdf center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:82px;margin:8px 0}
+.wkc h3{margin:4px 0;font-size:18px}.wkc p{margin:6px 0 12px;font-size:14px;line-height:1.65;text-align:left}.wkc .new{display:inline-block;background:#c8643c;color:#fff;border-radius:99px;font-size:12px;font-weight:700;padding:2px 12px}
+.wkr{display:flex;gap:8px}.wkr .wkb{flex:1}.wkb.pri{background:#c8643c;color:#fff;border-color:#c8643c}
+.wkn{position:absolute;inset:0;z-index:6;background:#fbf5ec;color:#3a2a22;overflow:auto;padding:0 12px 24px}.wkn header{position:sticky;top:0;background:#fbf5ec;display:flex;align-items:center;gap:10px;padding:10px 0;z-index:1}.wkn header b{flex:1;font-size:16px}
+.wkn header,.wkn header b{color:#3a2a22!important;border:none}.wkn header .wkb{color:#3a2a22!important;background:#fffaf3!important;border:2px solid #5a3a2c!important}.wkg .q{background:#efe4d3;color:#b79f86;font-weight:700;font-size:28px}.wkn h4{margin:14px 0 8px;font-size:15px}.wkn h4 small{font-weight:500;color:#7a6455;margin-left:6px}
+.wkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.wkg button{border:1.5px solid #dcc9b3;border-radius:12px;background:#fff;padding:6px;font:inherit;color:inherit;min-width:0;cursor:pointer}
+.wkg .im{height:62px;border-radius:8px;background:#e9efdf center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:34px}.wkg .no .im:not(.q){filter:brightness(0) opacity(.22)}
+.wkg b{display:block;font-size:12px;margin-top:4px;line-height:1.35}.wkg small{display:block;font-size:11px;color:#7a6455;line-height:1.35}
+.wkstamp{margin:10px 0;border:2px dashed #5d7a4a;color:#3f5a32;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;background:#f2f6e8}
+.toprow .walkbtn{width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid #3f5a32;background:#fff6e5;font-size:15px;cursor:pointer;flex:none}`;document.head.append(css);
+
+/* --- 歩ける場所（元の絵の座標） --- */
+const AREA=[
+ [[0,1700],[0,1932],[95,1932],[330,1640],[430,1560],[640,1370],[800,1190],[915,1060],[770,1000],[560,1150],[380,1310],[200,1500],[0,1640]],
+ [[600,1410],[790,1180],[870,1150],[895,1300],[1005,1350],[1190,1270],[1200,1500],[915,1520],[885,1400],[760,1395]],
+ [[960,1400],[1130,1310],[1200,1245],[1420,1305],[1560,1420],[1680,1560],[1760,1700],[1600,1800],[1400,1840],[1180,1800],[1010,1700],[900,1600],[920,1470]],
+ [[800,1015],[925,1050],[1130,825],[1012,785]],
+ [[1000,810],[1040,760],[1080,690],[1220,560],[1380,440],[1560,290],[1640,180],[1740,60],[1830,60],[1700,230],[1600,400],[1430,560],[1330,690],[1220,800],[1130,840]],
+ [[860,560],[900,440],[1120,420],[1380,440],[1080,690],[1040,770],[930,720],[880,640]]];
+const inP=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)r=!r}return r};
+const free=new Uint8Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=(i+.5)*CELL/K,y=(j+.5)*CELL/K;free[j*N+i]=AREA.some(p=>inP(p,x,y))?1:0}
+const cellOf=(x,y)=>[Math.max(0,Math.min(N-1,Math.floor(x/CELL))),Math.max(0,Math.min(N-1,Math.floor(y/CELL)))];
+function near(x,y){const[ci,cj]=cellOf(x,y);if(free[cj*N+ci])return [x,y];let b=null,bd=1e9;for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(free[j*N+i]){const a=(i+.5)*CELL,c=(j+.5)*CELL,d=(a-x)**2+(c-y)**2;if(d<bd){bd=d;b=[a,c]}}return b}
+const clear=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/10);for(let k=0;k<=n;k++){const[i,j]=cellOf(a[0]+(b[0]-a[0])*k/n||a[0],a[1]+(b[1]-a[1])*k/n||a[1]);if(!free[j*N+i])return false}return true};
+function route(s,t){if(clear(s,t))return [t];const[si,sj]=cellOf(...near(...s)),[ti,tj]=cellOf(...t),S=sj*N+si,E=tj*N+ti,g=new Float32Array(N*N).fill(1e9),from=new Int32Array(N*N).fill(-1),done=new Uint8Array(N*N),open=[S];g[S]=0;
+  const h=c=>Math.hypot(c%N-ti,(c/N|0)-tj);while(open.length){let bi=0;for(let k=1;k<open.length;k++)if(g[open[k]]+h(open[k])<g[open[bi]]+h(open[bi]))bi=k;const c=open.splice(bi,1)[0];if(c===E)break;if(done[c])continue;done[c]=1;const x=c%N,y=c/N|0;
+    for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(a<0||b<0||a>=N||b>=N)continue;const n=b*N+a;if(!free[n]||(dx&&dy&&(!free[y*N+a]||!free[b*N+x])))continue;const v=g[c]+(dx&&dy?1.414:1);if(v<g[n]){g[n]=v;from[n]=c;open.push(n)}}}
+  if(from[E]<0)return null;const p=[t];let c=from[E];while(c!==S&&c>=0){p.unshift([(c%N+.5)*CELL,((c/N|0)+.5)*CELL]);c=from[c]}
+  const o=[];let a=s,i=0;while(i<p.length){let j=p.length-1;while(j>i&&!clear(a,p[j]))j--;o.push(p[j]);a=p[j];i=j+1}return o}
+
+/* --- 見つかるもの：[図鑑, 番号, 条件のことば, 条件, めずらしさ] --- */
+const sea=m=>m>=3&&m<=5?"spring":m>=6&&m<=8?"summer":m>=9&&m<=11?"autumn":"winter",is=(v,...a)=>a.includes(v);
+const FISH=[[0,"夏",c=>c.s==="summer",1],[1,"いつでも",()=>1,.7],[2,"いつでも",()=>1,1],[3,"いつでも",()=>1,1],[4,"秋",c=>c.s==="autumn",.5],[5,"夏の夜か雨の日",c=>c.s==="summer"&&(c.night||c.rain),.5],[6,"春から秋",c=>c.s!=="winter",.8],[7,"春から秋",c=>c.s!=="winter",.6],[8,"いつでも",()=>1,1],[9,"冬",c=>c.s==="winter",1.2],[10,"夜",c=>c.night&&c.s!=="winter",.6],[11,"春と夏の昼",c=>is(c.s,"spring","summer")&&!c.night,.8]];
+const MOSS=[[1,"いつでも",()=>1,1],[2,"いつでも",()=>1,1],[3,"いつでも",()=>1,1],[5,"いつでも",()=>1,.8],[6,"冬から春",c=>is(c.s,"winter","spring"),1],[7,"雨の日",c=>c.rain,1.4],[9,"いつでも",()=>1,.4],[11,"水辺で、雨の日",c=>c.rain,1],[12,"いつでも",()=>1,.6],[14,"いつでも",()=>1,.7],[15,"いつでも",()=>1,.6],[16,"夜",c=>c.night,.8]];
+const DROP=[["acorn","どんぐり","🌰","秋と冬",c=>is(c.s,"autumn","winter"),1.2,"コロコロまるい、木の実。リスや鳥の大切なごはんになるよ。"],["momiji","もみじの葉","🍁","秋",c=>c.s==="autumn",1.4,"まっ赤に色づいた葉。しおりにしてもきれいだね。"],["fallen","落ち葉","🍂","秋と冬",c=>is(c.s,"autumn","winter"),1,"かさかさ鳴る葉っぱ。土に返って、次の春の栄養になるよ。"],["stone","まるい小石","🪨","いつでも",()=>1,1,"川の水にけずられて、角がとれた石。"],["feather","鳥の羽","🪶","いつでも",()=>1,.7,"だれかの落としもの。空を飛ぶための、軽くて丈夫なつくり。"],["clover","四つ葉のクローバー","🍀","春から秋",c=>c.s!=="winter",.25,"見つけられたらラッキー！ いいことがありそう。"],["branch","いい感じの枝","🪵","いつでも",()=>1,.9,"まっすぐで、にぎりやすい。つい持って歩きたくなるね。"],["mushroom","きのこ","🍄","秋か雨の日",c=>c.s==="autumn"||c.rain,1,"しめった森が大好き。野生のきのこは見るだけにして、食べないでね。"],["flower","白い野の花","🌼","春と夏",c=>is(c.s,"spring","summer"),1,"道ばたに咲く小さな花。日の光に向かって開くよ。"],["ladybug","てんとう虫","🐞","春と夏の昼",c=>is(c.s,"spring","summer")&&!c.night,.8,"アブラムシを食べてくれる、お庭の味方。"],["butterfly","ちょうちょ","🦋","春と夏の昼、晴れ",c=>is(c.s,"spring","summer")&&!c.night&&!c.rain,.8,"花から花へ、みつを吸いに飛んでいくよ。"],["firefly","ホタルの光","✨","夏の夜",c=>c.s==="summer"&&c.night,2,"きれいな水辺に集まる、やさしい光。"],["snail","かたつむり","🐌","雨の日（冬のほか）",c=>c.rain&&c.s!=="winter",1.6,"雨の日が大好き。からは一生いっしょに大きくなるよ。"],["drop","葉っぱのしずく","💧","雨の日か朝早く",c=>c.rain||c.ph==="dawn",1.4,"丸いしずくの中に、森がさかさまに映っているよ。"],["frost","霜柱","🧊","冬の朝",c=>c.s==="winter"&&is(c.ph,"dawn","morning"),1.8,"土の中の水がこおって、のびたもの。踏むとサクサク鳴るよ。"],["snowf","雪の結晶","❄️","雪の日",c=>c.snow,3,"六角形の氷の花。同じ形はほとんどないんだって。"],["pine","松ぼっくり","🌲","秋と冬",c=>is(c.s,"autumn","winter"),.9,"晴れると開いて、ぬれると閉じる。中に種がかくれているよ。"],["moon","水にうつった月","🌙","晴れた夜",c=>c.night&&!c.rain&&!c.snow&&c.wx!=="cloudy",.9,"川面でゆれる、もうひとつの月。手には取れないね。"]];
+/* --- 探せる場所：id, 種類, しるし, 立つところ --- */
+const SPOT=[["f1","fish",[690,905],[775,1050]],["f2","fish",[1290,1150],[1250,1300]],["f3","fish",[860,790],[975,690]],["m1","moss",[1005,1225],[975,1345]],["m2","moss",[560,1010],[640,1110]],["m3","moss",[1290,830],[1205,790]],["m4","moss",[815,1450],[915,1455]],
+ ["g1","drop",[1100,500],[1100,520]],["g2","drop",[960,620],[970,640]],["g3","drop",[250,1560],[250,1580]],["g4","drop",[1480,1690],[1480,1710]],["g5","drop",[1150,1640],[1150,1660]],["g6","drop",[1560,1500],[1550,1520]],["g7","drop",[1530,400],[1520,420]],["g8","drop",[90,1790],[95,1810]],["g9","drop",[1745,130],[1740,150]]].map(([id,t,a,b])=>({id,t,x:a[0]*K,y:a[1]*K,sx:b[0]*K,sy:b[1]*K}));
+
+const load=()=>Object.assign({f:{},slot:0,got:{},x:0,y:0},dzLS("adh_walk",null)||{});let D=load();const store=()=>dzSS("adh_walk",D);
+const cond=()=>{const w=curWx(),ph=tPhase(),wx=w?w.c:"clear";return {s:sea(new Date().getMonth()+1),ph,night:ph==="night"||ph==="late",wx,rain:wx==="rain"||wx==="storm",snow:wx==="snow"}};
+const SN={spring:"春",summer:"夏",autumn:"秋",winter:"冬"},PN={dawn:"朝早く",morning:"朝",day:"昼",eve:"夕方",night:"夜",late:"夜ふけ"};
+const rng=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const slotNow=()=>Math.floor((Date.now()+9*36e5)/108e5);
+function active(){const s=slotNow();if(D.slot!==s){D.slot=s;D.got={};store()}const r=rng("s"+s),pick=(t,n)=>SPOT.filter(p=>p.t===t).map(p=>[r(),p]).sort((a,b)=>a[0]-b[0]).slice(0,n).map(a=>a[1]);return [...pick("fish",3),...pick("moss",2),...pick("drop",5)].filter(p=>(D.got[p.id]||0)<(p.t==="fish"?2:1))}
+const draw=(L,c,w,cf)=>{const o=L.filter(x=>x[cf](c));let t=o.reduce((a,x)=>a+x[w],0)*Math.random();for(const x of o){t-=x[w];if(t<=0)return x}return o[o.length-1]};
+const info=(t,x)=>{if(t==="drop")return {key:"d:"+x[0],n:x[1],ic:x[2],hint:x[3],d:x[6]};const b=t==="fish"?FISH_DZ[x[0]]:MOSS_DZ[x[0]];return {key:t[0]+":"+x[0],n:b[2],img:t==="fish"?`dz/fish/${FISHIMG[x[0]]}.webp`:`dz/moss/${MOSSIMG[x[0]]}.webp`,hint:x[1],d:b[5],book:t}};
+
+/* --- 画面 --- */
+let P,cv,cx,im={},occ=[],pos=[300*K,1560*K],path=[],goal=null,face=1,step=0,spd=0,cam=null,acts=[],fish=null,raf=0,last=0,parts=[],env,hold=null,busyOv=false;
+const $w=id=>P.querySelector("#"+id);
+const img=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=s});
+function say(t){$w("wkSay").textContent=t}
+async function prep(){const s=env.s;if(im.key!==s){const[m,o,t]=await Promise.all([img(`walk/forest_${s}.webp`),img("walk/forest_occ.webp"),im.t||img("walk/tsumugi.webp")]);im={key:s,m,t};
+    occ=[[384,1428,572,620,1985],[0,649,299,917,1470],[1550,0,498,951,890]].map(([x,y,w,h,base])=>{const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.drawImage(o,x/2,y/2,w/2,h/2,0,0,w,h);g.globalCompositeOperation="source-in";g.drawImage(m,x,y,w,h,0,0,w,h);return {c,x,y,base}})}}
+window.walkOpen=async()=>{if(!P){P=el("div","log");P.id="walkP";P.innerHTML=`<canvas id="wkCv" aria-label="お散歩マップ"></canvas><div class="wkh"><button class="wkb" type="button" id="wkBack">戻る</button><div class="wkt"><span>森の川辺</span><small id="wkEnv"></small></div><button class="wkb" type="button" id="wkNote">📖 ノート</button></div><div class="wksay" id="wkSay" aria-live="polite"></div>`;$("game").append(P);
+    cv=$w("wkCv");cx=cv.getContext("2d");$w("wkBack").onclick=close;$w("wkNote").onclick=note;
+    const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/cam.z+cam.x,(e.clientY-r.top)/cam.z+cam.y]};
+    cv.onpointerdown=e=>{if(!cam||fish)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const q=pt(e);const s=acts.filter(a=>Math.hypot(a.x-q[0],a.y-q[1])<75).sort((a,b)=>Math.hypot(a.x-q[0],a.y-q[1])-Math.hypot(b.x-q[0],b.y-q[1]))[0];hold=s?null:{e,t:0};go(s?[s.sx,s.sy]:q,s)};
+    cv.onpointermove=e=>{if(hold)hold.e=e};cv.onpointerup=cv.onpointercancel=()=>{hold=null};P._pt=pt}
+  P.classList.add("open");env=cond();if(D.x)pos=near(D.x,D.y);path=[];goal=null;fish=null;cam=null;setEnv();say("マップを準備しているよ…");try{await prep()}catch(e){say("マップの絵を読み込めなかったよ。電波のいいところで、もう一度開いてみてね。");return}
+  acts=active();const n=acts.length;say(n?`光っているところが${n}か所あるよ。タップすると、そこまで歩いて調べるね。`:"今日のぶんは見つけきったみたい！ また少し時間をおいて来ようね。");cancelAnimationFrame(raf);last=0;raf=requestAnimationFrame(loop)};
+function close(){P.classList.remove("open");P.querySelectorAll(".wkov,.wkn,.wkact").forEach(n=>n.remove());fish=null;D.x=pos[0];D.y=pos[1];store()}
+window.walkBack=()=>{const t=P.querySelector(".wkov")||P.querySelector(".wkn");if(t){t.remove();return}if(fish){const b=$w("wkAct");fish=null;if(b)b.remove();say("また今度にしようか。");return}close()};
+function setEnv(){const w=curWx();$w("wkEnv").textContent=`${SN[env.s]}・${PN[env.ph]}・${w&&WXI[w.c]?WXI[w.c].join(" "):"天気はまだ分からないよ"}`}
+function go(q,s){const t=near(...q),r=route(pos,t);if(!r){return}path=r;goal=s||null}
+function arrive(){const s=goal;goal=null;if(!s)return;face=s.x<pos[0]?-1:1;if(s.t==="fish")return startFish(s);env=cond();const x=s.t==="moss"?draw(MOSS,env,3,2):draw(DROP,env,5,4);got(s,x)}
+function got(s,x){const i=info(s.t,x),first=!D.f[i.key];D.f[i.key]={n:(D.f[i.key]?D.f[i.key].n:0)+1,t:D.f[i.key]?D.f[i.key].t:Date.now()};D.got[s.id]=(D.got[s.id]||0)+1;store();acts=active();
+  try{first?earn(5,8,"お散歩で新発見"):earn(1,2,"お散歩で見つけた")}catch(e){}card(i,first)}
+function card(i,first){P.querySelectorAll(".wkov").forEach(n=>n.remove());const o=el("div","wkov"),c=el("div","wkc");if(first)c.append(el("span","new","はじめて見つけた！ ☕+5"));const p=el("div","pic",i.img?"":i.ic);if(i.img)p.style.backgroundImage=`url(${i.img})`;c.append(p,el("h3","",i.n),el("p","",i.d));
+  const r=el("div","wkr");if(i.book){const b=el("button","wkb","図鑑で見る");b.type="button";b.onclick=()=>{o.remove();dzbOpen(i.book);const q=$("dzP");if(q)q.style.zIndex=15;try{const x=(i.book==="fish"?FISH_DZ:MOSS_DZ)[+i.key.slice(2)];dzbGo({t:"item",x,from:{t:"toc"}},1)}catch(e){}};r.append(b)}const b=el("button","wkb pri","閉じる");b.type="button";b.onclick=()=>{o.remove();if(!fish)say(acts.length?`のこり${acts.length}か所だよ。次はどこへ行こうか？`:"ここはぜんぶ見つけたね！ 3時間くらいたつと、また新しいものが見つかるよ。")};r.append(b);c.append(r);o.append(c);P.append(o)}
+/* 釣り：「！」が出たらタップ */
+function startFish(s){fish={s,st:"wait",t:0,at:1.6+Math.random()*3.2};say("うきを浮かべたよ。「！」が出たら、すぐにボタンを押してね。");const b=el("button","wkb wkact","やめる");b.type="button";b.id="wkAct";b.onclick=()=>{if(fish&&fish.st==="bite"){const q=fish.s;fish=null;b.remove();env=cond();got(q,draw(FISH,env,3,2))}else{fish=null;b.remove();say("また今度にしようか。")}};P.append(b)}
+function fishTick(dt){const b=$w("wkAct");fish.t+=dt;if(fish.st==="wait"&&fish.t>fish.at){fish.st="bite";fish.t=0;b.textContent="！ 釣り上げる";b.classList.add("hit");try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}else if(fish.st==="bite"&&fish.t>1.3){fish=null;b.remove();say("あっ、逃げられちゃった…。もう一度光っているところをタップしてみて。")}}
+/* ノート */
+function note(){const n=el("div","wkn");const all=[["🐟 川の魚","fish",FISH],["🌿 苔","moss",MOSS],["🍂 森の落としもの","drop",DROP]];const h=el("header");const b=el("button","wkb","戻る");b.type="button";b.onclick=()=>n.remove();h.append(b,el("b","","お散歩ノート"));n.append(h);
+  all.forEach(([t,k,L])=>{const is_=L.map(x=>info(k,x)),c=is_.filter(i=>D.f[i.key]).length,q=el("h4","",t);q.append(el("small","",`${c} / ${L.length}`));const g=el("div","wkg");is_.forEach(i=>{const f=D.f[i.key],e=el("button",f?"":"no");e.type="button";const m=el("div",i.img&&!f?"im q":"im",i.img?(f?"":"？"):i.ic);if(i.img&&f)m.style.backgroundImage=`url(${i.img})`;e.append(m,el("b","",f?i.n.replace(/（.*$/,""):"？？？"),el("small","",f?`${f.n}回`:i.hint));if(f)e.onclick=()=>card(i,false);g.append(e)});n.append(q,g)});P.append(n)}
+/* --- 描画 --- */
+function loop(ts){if(!P.classList.contains("open"))return;raf=requestAnimationFrame(loop);const dt=Math.min(.05,last?(ts-last)/1000:.016);last=ts;const vw=P.clientWidth,vh=P.clientHeight,dp=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(vw*dp)||cv.height!==Math.round(vh*dp)){cv.width=Math.round(vw*dp);cv.height=Math.round(vh*dp)}
+  if(hold&&(hold.t+=dt)>.25&&cam){hold.t=.1;go(P._pt(hold.e),null)}
+  if(path.length){const[a,b]=path[0],d=Math.hypot(a-pos[0],b-pos[1]),v=250*dt;if(Math.abs(a-pos[0])>4)face=a<pos[0]?-1:1;if(d<=v){pos=[a,b];path.shift();if(!path.length)arrive()}else pos=[pos[0]+(a-pos[0])/d*v,pos[1]+(b-pos[1])/d*v];step+=dt*9.5;spd=Math.min(1,spd+dt*8)}else spd=Math.max(0,spd-dt*8);
+  if(fish)fishTick(dt);
+  const z=Math.max(vw/760,vh/1500),VW=vw/z,VH=vh/z,cl=(v,a)=>Math.max(0,Math.min(W-a,v)),tx=cl(pos[0]-VW/2,VW),ty=cl(pos[1]-90-VH/2,VH);if(!cam)cam={x:tx,y:ty,z};const e=1-Math.pow(.004,dt);cam.x+=(tx-cam.x)*e;cam.y+=(ty-cam.y)*e;cam.z=z;
+  const g=cx,t=ts/1000;g.setTransform(dp*z,0,0,dp*z,-cam.x*dp*z,-cam.y*dp*z);g.drawImage(im.m,0,0,W,W);
+  water(g,t);const back=()=>acts.forEach(s=>mark(g,s,t));back();if(fish)line(g,t);
+  hero(g,t);occ.forEach(o=>{if(pos[1]<o.base&&pos[0]>o.x-90&&pos[0]<o.x+o.c.width+90&&pos[1]>o.y)g.drawImage(o.c,o.x,o.y)});
+  light(g,VW,VH);acts.forEach(s=>{if(env.night)mark(g,s,t)});weather(g,VW,VH,dt,t);if(fish&&fish.st==="bite"){g.font="900 70px sans-serif";g.textAlign="center";g.lineWidth=12;g.strokeStyle="#fff";g.fillStyle="#d5121a";g.strokeText("！",pos[0],pos[1]-SZ-14);g.fillText("！",pos[0],pos[1]-SZ-14)}}
+const RIV=[[40,640],[180,690],[330,740],[470,800],[620,840],[760,890],[1080,960],[1200,1040],[1340,1090],[1480,1180],[1640,1150],[1760,1250],[1860,1320]];
+function water(g,t){g.save();g.globalCompositeOperation="lighter";RIV.forEach(([x,y],i)=>{for(let k=0;k<3;k++){const p=(t*.22+i*.37+k*.33)%1,a=Math.sin(p*Math.PI)*.42*(env.night?.5:1),X=(x+p*46+(k-1)*34)*K,Y=(y+p*20+((i*7+k*13)%5-2)*14)*K;g.strokeStyle=`rgba(210,245,255,${a})`;g.lineWidth=2.4;g.beginPath();g.ellipse(X,Y,17+p*9,4,.3,.2,2.7);g.stroke()}});g.restore()}
+function mark(g,s,t){const p=t*2.2+s.x,a=.65+.35*Math.sin(p);g.save();g.translate(s.x,s.y);if(s.t==="fish"){for(let k=0;k<2;k++){const q=(t*.5+k*.5+s.x)%1;g.strokeStyle=`rgba(255,255,255,${.8*(1-q)})`;g.lineWidth=3;g.beginPath();g.ellipse(0,0,14+q*44,6+q*18,0,0,7);g.stroke()}g.fillStyle="rgba(20,50,60,.45)";g.beginPath();const m=Math.sin(t*1.4+s.y)*14;g.ellipse(m,6,19,6,.1,0,7);g.fill()}
+  g.globalCompositeOperation="lighter";const r=g.createRadialGradient(0,-6,0,0,-6,46);r.addColorStop(0,`rgba(255,240,170,${.75*a})`);r.addColorStop(1,"rgba(255,230,140,0)");g.fillStyle=r;g.fillRect(-46,-52,92,92);g.globalCompositeOperation="source-over";
+  g.fillStyle=`rgba(255,255,240,${a})`;[[0,-10,17],[20,-28,9],[-19,6,8]].forEach(([x,y,z],i)=>{const q=z*(.7+.3*Math.sin(p*1.3+i*2));g.beginPath();g.moveTo(x,y-q);g.quadraticCurveTo(x,y,x+q,y);g.quadraticCurveTo(x,y,x,y+q);g.quadraticCurveTo(x,y,x-q,y);g.quadraticCurveTo(x,y,x,y-q);g.fill()});g.restore()}
+function hero(g,t){const s=SZ/520,w=220,sn=Math.sin(step),bob=spd*Math.abs(Math.cos(step))*9+(1-spd)*Math.sin(t*2)*1.5;g.save();g.translate(pos[0],pos[1]);g.fillStyle="rgba(20,20,10,.32)";g.beginPath();g.ellipse(0,-2,33,10,0,0,7);g.fill();g.scale(face*s,s);g.translate(-w/2,-514);
+  [[1,Math.max(0,sn),sn],[2,Math.max(0,-sn),-sn]].forEach(([i,up,d])=>g.drawImage(im.t,i*w,360,w,160,spd*d*5,360-spd*up*24,w,160));g.translate(w/2,400);g.rotate(spd*sn*.028);g.translate(-w/2,-400);g.drawImage(im.t,0,0,w,520,0,-bob,w,520);g.restore()}
+function line(g,t){const s=fish.s,b=fish.st==="bite"?Math.sin(t*40)*6+7:Math.sin(t*2.4)*3,x=pos[0]+face*62,y=pos[1]-128;g.save();g.lineCap="round";g.strokeStyle="#6a4526";g.lineWidth=5;g.beginPath();g.moveTo(pos[0]+face*20,pos[1]-62);g.lineTo(x,y);g.stroke();g.strokeStyle="rgba(255,255,255,.85)";g.lineWidth=1.6;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+s.x)/2,(y+s.y)/2+34,s.x,s.y+b-10);g.stroke();g.fillStyle="#fff";g.beginPath();g.arc(s.x,s.y+b,9,0,7);g.fill();g.fillStyle="#d5321a";g.beginPath();g.arc(s.x,s.y+b,9,Math.PI,0);g.fill();g.restore()}
+function light(g,VW,VH){const T={dawn:["#c9cfe8",1],eve:["#ffb98a",1],night:["#4a5a9a",1],late:["#3c4a86",1]}[env.ph],dull=env.rain?"#aab4be":env.wx==="cloudy"||env.snow?"#d2d6da":null;g.save();g.globalCompositeOperation="multiply";if(dull){g.fillStyle=dull;g.fillRect(cam.x,cam.y,VW,VH)}if(T){if(env.night){const r=g.createRadialGradient(pos[0],pos[1]-70,40,pos[0],pos[1]-70,360);r.addColorStop(0,"#ffe6b8");r.addColorStop(.45,"#a59ab0");r.addColorStop(1,T[0]);g.fillStyle=r}else g.fillStyle=T[0];g.fillRect(cam.x,cam.y,VW,VH)}g.restore()}
+function weather(g,VW,VH,dt,t){const kind=env.rain?"rain":env.snow?"snow":env.s==="summer"&&env.night?"fly":env.s==="winter"?"":"leaf",n={rain:110,snow:90,leaf:12,fly:22}[kind]||0;if(parts.k!==kind){parts=[];parts.k=kind}while(parts.length<n)parts.push({x:Math.random(),y:Math.random(),v:.6+Math.random()*.8,p:Math.random()*7});g.save();
+  parts.forEach(q=>{const X=cam.x+q.x*VW,Y=cam.y+q.y*VH;if(kind==="rain"){q.y+=dt*1.5*q.v;q.x-=dt*.12;g.strokeStyle="rgba(225,238,255,.5)";g.lineWidth=2;g.beginPath();g.moveTo(X,Y);g.lineTo(X-5,Y+34*q.v);g.stroke()}else if(kind==="snow"){q.y+=dt*.09*q.v;q.x+=Math.sin(t+q.p)*dt*.02;g.fillStyle="rgba(255,255,255,.9)";g.beginPath();g.arc(X,Y,3+3*q.v,0,7);g.fill()}
+    else if(kind==="leaf"){q.y+=dt*.05*q.v;q.x+=dt*.03+Math.sin(t+q.p)*dt*.03;g.save();g.translate(X,Y);g.rotate(t*q.v+q.p);g.fillStyle=env.s==="autumn"?["#d8582a","#e8a03a","#b8352a"][q.p*3|0%3]||"#d8582a":env.s==="spring"?"#f6d3dc":"#cfe06a";g.beginPath();g.ellipse(0,0,9,4*Math.abs(Math.cos(t*2+q.p))+1.5,0,0,7);g.fill();g.restore()}
+    else if(kind==="fly"){q.x+=Math.sin(t*.7+q.p)*dt*.03;q.y+=Math.cos(t*.6+q.p*2)*dt*.02;g.globalCompositeOperation="lighter";const a=.5+.5*Math.sin(t*1.8+q.p),r=g.createRadialGradient(X,Y,0,X,Y,20);r.addColorStop(0,`rgba(225,255,130,${a})`);r.addColorStop(1,"rgba(200,255,90,0)");g.fillStyle=r;g.fillRect(X-20,Y-20,40,40)}
+    if(q.y>1.05){q.y=-.05;q.x=Math.random()*1.1}if(q.x<-.05)q.x=1.05;if(q.x>1.06)q.x=-.05});g.restore()}
+setInterval(()=>{if(P&&P.classList.contains("open")&&im.m){const o=env.s;env=cond();setEnv();acts=active();if(env.s!==o)prep()}},60000);
+/* --- 図鑑に「見つけた」しるし --- */
+if(typeof dzDetail==="function"){const old=dzDetail;window.dzDetail=function(B,x,go){const r=old.apply(this,arguments);try{const m=/^([fm])(\d+)$/.exec(x[1]);if(m){D=load();const f=D.f[m[1]+":"+m[2]],L=(m[1]==="f"?FISH:MOSS).find(a=>a[0]===+m[2]);if(f||L){const s=el("div","wkstamp",f?`🥾 お散歩で${f.n}回見つけたよ（はじめて：${new Date(f.t).toLocaleDateString("ja-JP")}）`:`🥾 お散歩で見つかるかも（${L[1]}）`);B.append(s)}}}catch(e){}return r}}
+/* --- 入口 --- */
+const tb=$("townBtn");if(tb){const b=el("button","walkbtn","🥾");b.type="button";b.title="お散歩（森の川辺）";b.setAttribute("aria-label","お散歩");["pointerdown","pointerup"].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));b.onclick=e=>{e.stopPropagation();walkOpen()};tb.after(b)}
+if(typeof twRender==="function"){const old=twRender;window.twRender=function(){old.apply(this,arguments);if(TW.shop)return;const c=el("div","cfcard");c.innerHTML=`<h4>🥾 お散歩</h4><div class="cfrow twrow" id="twWalk"><div class="nm"><span style="font-size:22px;margin-right:6px">🌳</span><b>森の川辺</b><br><small>歩いて、魚や苔、落としものを探そう</small></div><span>›</span></div>`;const B=$("townBody"),m=B.querySelector(".twmap");m?m.after(c):B.append(c);c.querySelector("#twWalk").onclick=()=>{closeTown();walkOpen()}}}
+window.__walk={go:(x,y)=>go([x*K,y*K]),spot:id=>{const s=SPOT.find(a=>a.id===id);go([s.sx,s.sy],s)},get st(){return {pos:pos.map(v=>Math.round(v/K)),path:path.length,acts:acts.map(a=>a.id),fish:fish&&fish.st,cam,bad:SPOT.filter(s=>!route([300*K,1560*K],near(s.sx,s.sy))).map(s=>s.id),off:SPOT.filter(s=>{const[i,j]=cellOf(s.sx,s.sy);return !free[j*N+i]}).map(s=>s.id)}},env:e=>{env=Object.assign(cond(),e);return prep()}};
+})();
+</script>
 </body>
 </html>
