@@ -1977,11 +1977,16 @@ document.getElementById('cSave').onclick = async () => {
   } catch(e){ setText('cInfo','書き出しに失敗しました: '+e.message); }
 };
 let carEnv = null;
+// 車の映り込み用の景色：空・地平線・地面と、細長い明るい雲（塗装やガラスにすっと映る）
+function carSky(){ const sc = new THREE.Scene(); const t = canvasTex(1024,512,(x,w,h) => { const g = x.createLinearGradient(0,0,0,h);
+    g.addColorStop(0,'#8fb0d6'); g.addColorStop(.36,'#c3d4e4'); g.addColorStop(.485,'#eef2f4'); g.addColorStop(.505,'#8d8a82'); g.addColorStop(.6,'#6b675f'); g.addColorStop(1,'#4a4741'); x.fillStyle = g; x.fillRect(0,0,w,h);
+    x.filter = 'blur(10px)'; x.fillStyle = 'rgba(255,255,255,.95)'; for(const [cx,cy,rw,rh] of [[170,110,150,22],[520,80,210,26],[860,120,140,20]]){ x.beginPath(); x.ellipse(cx,cy,rw,rh,0,0,7); x.fill(); } x.filter = 'none'; });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(10,48,24), new THREE.MeshBasicMaterial({map:t, side:THREE.BackSide})); m.material.color.setScalar(1.35); sc.add(m); return sc; }
 function loadCarGLB(buf, name, quiet){
   new GLTFLoader().parse(buf, '', gltf => {
     const m = gltf.scene; m.traverse(o => { if(o.isMesh){ o.castShadow = o.receiveShadow = true;
-      try { if(!carEnv){ const pm = new THREE.PMREMGenerator(renderer); carEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
-        o.material.envMap = carEnv; o.material.envMapIntensity = 0.9; o.material.needsUpdate = true; } catch(err){} } });
+      try { if(!carEnv){ const pm = new THREE.PMREMGenerator(renderer); try { carEnv = pm.fromScene(carSky(), 0.01).texture; } catch(e2){ carEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; } }
+        o.material.envMap = carEnv; o.material.envMapIntensity = 1; o.material.needsUpdate = true; } catch(err){} } });
     const wrap = new THREE.Group(); wrap.add(m);
     const s0 = new THREE.Box3().setFromObject(m).getSize(new THREE.Vector3());
     if(s0.z > s0.x) m.rotation.y = Math.PI/2;                         // 長い方向を車の前後に
@@ -1999,9 +2004,9 @@ document.getElementById('cFile').onchange = e => {
   setText('cInfo','読み込み中…');
   f.arrayBuffer().then(buf => loadCarGLB(buf, f.name)).catch(err => setText('cInfo','読み込めませんでした：'+err.message));
 };
-// Shiyoが作った3Dモデル（Tripo）を最初から読み込む。読めないときは、コードで作った車のまま
+// Shiyoが作った3Dモデル（Tripo）の形に、素材を塗り分け直したものを最初から読み込む。読めないときは、コードで作った車のまま
 { const get = u => fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject());
-  get('/_blob/7fdca6c76fb4fab788f586000b103106').catch(() => get('car/insight.glb')).then(buf => loadCarGLB(buf, 'insight.glb', true)).catch(()=>{}); }
+  get('/_blob/9a589a73266392fa5bf981095de6e4b7').catch(() => get('car/insight.glb')).then(buf => loadCarGLB(buf, 'insight.glb', true)).catch(()=>{}); }
 document.getElementById('cFlip').onclick = () => { if(carModel) carModel.rotation.y += Math.PI; };
 document.getElementById('cOrig').onclick = () => { if(carModel){ car.remove(carModel); carModel = null; } carBody.visible = true; setText('cInfo',''); };
 {
