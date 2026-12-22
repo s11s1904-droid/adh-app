@@ -559,6 +559,68 @@ function makeTree(o){ const G = new THREE.Group(), R = (a,b) => a+Math.random()*
     if(o.fl && o.fl.n){ const fl = []; for(let i=0;i<o.fl.n;i++){ const b = list[Math.floor(R(0,list.length))]; fl.push([b[0]*1.05, b[1]+0.02, b[2]*1.05, b[3]*0.7]); }
       const fm = new THREE.Mesh(tkCards(fl, crownC), tkMat('flower', o.fl.c)); fm.castShadow = true; G.add(fm); } }
   return G; }
+// ---------- モミジ（イロハモミジ）：葉を1枚ずつ「7つに裂けた形」で作り、横に広がる枝ぶりに沿って付ける ----------
+// o: {h, seed, mon(月), clip(家を避ける関数), gy(地面の高さ(x,z)→y)}
+function makeMomiji(o){ const G = new THREE.Group(), h = o.h, W = h*0.46, CL = o.clip;
+  let sd = 7; for(const ch of String(o.seed||'m')) sd = (sd*31 + ch.charCodeAt(0))|0;
+  const rnd = () => { sd = (sd + 0x6D2B79F5)|0; let t = Math.imul(sd^(sd>>>15), 1|sd); t = (t + Math.imul(t^(t>>>7), 61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
+  const R = (a,b) => a+rnd()*(b-a), V = (x,y,z) => new THREE.Vector3(x,y,z), PI2 = Math.PI*2;
+  const hit = v => { if(!CL) return false; const c = CL(v.clone()); return Math.abs(c.x-v.x)+Math.abs(c.z-v.z) > 1e-4; };
+  const lin = c => [(c>>16&255)/255, (c>>8&255)/255, (c&255)/255].map(v => Math.pow(v, 2.2));
+  const mix = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+  // --- 幹と枝（先細りの曲がった管） ---
+  const wp = [], wn = [], wc = [], wi = [], barkA = lin(0x7d6c5b), barkB = lin(0x57483b), twigC = lin(0x7a3b30);
+  const tube = (pts, r0, r1, sides, young) => { const base = wp.length/3, N = pts.length; let ref = V(0.31,0.2,0.93);
+    for(let i=0;i<N;i++){ const d = pts[Math.min(N-1,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize(), a = ref.clone().addScaledVector(d, -ref.dot(d)).normalize(), b = V(0,0,0).crossVectors(d, a); ref = a;
+      const t = i/(N-1), r = r0+(r1-r0)*t;
+      for(let k=0;k<sides;k++){ const an = k/sides*PI2, ca = Math.cos(an), sa = Math.sin(an), rr = r*(sides>6 ? 1+0.1*Math.sin(an*3+i) : 1), nx = a.x*ca+b.x*sa, ny = a.y*ca+b.y*sa, nz = a.z*ca+b.z*sa;
+        wp.push(pts[i].x+nx*rr, pts[i].y+ny*rr, pts[i].z+nz*rr); wn.push(nx,ny,nz); const c = mix(mix(barkA, barkB, rnd()*0.8), twigC, young*(0.4+0.6*t)); wc.push(c[0],c[1],c[2]);
+        if(i<N-1){ const p = base+i*sides+k, q = base+i*sides+(k+1)%sides; wi.push(p,q,p+sides, q,q+sides,p+sides); } } } };
+  const pads = [];
+  const grow = (p0, yaw, pitch, len, r, depth, lead) => { const n = depth===0 ? 7 : depth===1 ? 6 : 4, pts = [p0.clone()], yaws = [yaw]; let p = p0.clone(), y = yaw, pt = pitch;
+    for(let i=1;i<=n;i++){ const t = i/n; y += R(-1,1)*(depth ? 0.24 : lead ? 1.1 : 0.3); const flat = depth===0 ? (lead ? 1.25 : 0.8) : depth===1 ? 0.04 : -0.22; pt += (flat-pt)*(depth===0 ? 0.13 : 0.34) + (depth ? R(-.09,.09) : 0);
+      const step = len/n, q = V(p.x+Math.cos(y)*Math.cos(pt)*step, Math.max(0.05, p.y+Math.sin(pt)*step), p.z+Math.sin(y)*Math.cos(pt)*step);
+      if(CL && hit(q)){ const c = CL(q.clone()); q.x = c.x; q.z = c.z; }
+      if(depth && Math.hypot(q.x,q.z) > W*1.12 && pts.length>2){ break; }
+      p = q; pts.push(p.clone()); yaws.push(y); }
+    const n1 = pts.length-1;
+    tube(pts, r, depth===2 ? r*0.35 : r*0.32, depth===0 ? 9 : depth===1 ? 6 : 4, depth===2 ? 0.9 : depth===1 ? 0.25 : 0);
+    if(depth < 2){ let side = rnd()<0.5 ? 1 : -1; const from = depth===0 ? 2 : 1;
+      for(let i=from;i<=n1;i++){ const kids = depth===0 ? (i<3 ? 1 : i<n1-1 ? 2 : 4) : i===n1 ? 2 : 1; for(let k=0;k<kids;k++){ side = -side; const t = i/n;
+          grow(pts[i], yaws[i]+(kids===4 ? k*1.57+R(-.4,.4)+i : side*R(0.45,1.25)*(i===n1 ? 0.55 : 1)), depth===0 ? (kids===4 ? R(0.3,0.95) : R(0.2,0.75)) : R(-0.15,0.3), depth===0 ? W*R(0.45,0.72)*(1.15-0.55*t) : W*R(0.24,0.36)*(1.1-0.3*t), r*(1-0.6*t)*(depth===0 ? 0.55 : 0.5), depth+1); } } }
+    if(depth) pads.push({pts, yaws, depth}); };
+  const fork = V(R(-.03,.03), h*0.17, R(-.03,.03)), tr = 0.028*Math.sqrt(h)+0.008*h;
+  const okYaw = a => { let bad = 0; for(const d of [0.3,0.62]) if(hit(V(Math.cos(a)*W*d, h*0.4, Math.sin(a)*W*d))) bad++; return bad===0; };
+  const cand = []; for(let i=0;i<36;i++){ const a = i/36*PI2; if(okYaw(a)) cand.push(a); }
+  const free = cand.length ? cand : [0,1.57,3.14,4.71], limbs = 5, off = rnd()*free.length;
+  tube([V(0,-0.04,0), V(R(-.02,.02),h*0.05,R(-.02,.02)), V(fork.x*0.6+0.015,h*0.11,fork.z*0.6), fork.clone()], tr*1.5, tr*0.95, 10, 0);
+  for(let k=0;k<limbs;k++){ const a = free[Math.floor(off + k/limbs*free.length)%free.length]+R(-.2,.2); grow(fork.clone().add(V(0,-k*h*0.012,0)), a, k===0 ? 1.45 : R(1.02,1.32), h*(k===0 ? 0.74 : R(0.56,0.74)), tr*(k===0 ? 0.72 : 0.56), 0, k===0); }
+  // --- 葉（中心＋7つの裂片の先と切れこみ） ---
+  const OUT = [[-2.75,.10],[-2.2,.44],[-1.78,.24],[-1.36,.78],[-1.02,.27],[-0.66,.96],[-0.32,.29],[0,1.08],[0.32,.29],[0.66,.96],[1.02,.27],[1.36,.78],[1.78,.24],[2.2,.44],[2.75,.10]];
+  const lp = [], ln = [], lc = [], li = [], cy = h*0.62;
+  const m = o.mon || 11, col = c => lin(c);
+  const PAL = m===3||m===4 ? {out:col(0xb8cf4e), mid:col(0x9cc443), inn:col(0x84b03c), hot:col(0xc98a4a), hp:.16} : m>=5&&m<=9 ? {out:col(0x7fae3f), mid:col(0x5f9636), inn:col(0x47782e), hot:col(0xa9b84a), hp:.08}
+    : m===10 ? {out:col(0xd9602a), mid:col(0xc9a03a), inn:col(0x7a9a3a), hot:col(0xc8301f), hp:.2} : {out:col(0xd22a1c), mid:col(0xe2501f), inn:col(0xf0912c), hot:col(0xa3141c), hp:.22};
+  const X = V(0,0,0), Y = V(0,0,0), N = V(0,0,0), U = V(0,1,0);
+  const leaf = (px,py,pz, yaw, droop, roll, s, c, crown) => { Y.set(Math.cos(yaw)*Math.cos(droop), -Math.sin(droop), Math.sin(yaw)*Math.cos(droop)); X.crossVectors(Y, U).normalize(); N.crossVectors(X, Y).normalize(); X.multiplyScalar(Math.cos(roll)).addScaledVector(N, Math.sin(roll)); N.crossVectors(X, Y).normalize();
+    let nx = N.x, ny = N.y, nz = N.z; if(crown){ nx = nx*0.6+px/W*0.55; ny = ny*0.6+(py-cy)/h*0.7+0.2; nz = nz*0.6+pz/W*0.55; const L = Math.hypot(nx,ny,nz)||1; nx/=L; ny/=L; nz/=L; }
+    const b = lp.length/3, cup = crown ? 0.2 : 0.08; lp.push(px,py,pz); ln.push(nx,ny,nz); lc.push(c[0]*1.12,c[1]*1.2,c[2]*1.1);
+    OUT.forEach(([a,r],i) => { const lx = Math.sin(a)*r*s, ly = Math.cos(a)*r*s, lz = -cup*r*r*s, tip = i%2 ? 0.86 : 1; lp.push(px+X.x*lx+Y.x*ly+N.x*lz, py+X.y*lx+Y.y*ly+N.y*lz, pz+X.z*lx+Y.z*ly+N.z*lz); ln.push(nx,ny,nz); lc.push(c[0]*tip,c[1]*tip,c[2]*tip); if(i) li.push(b,b+i+1,b+i); }); };
+  const LS = 0.058*Math.sqrt(h/2.6)*(h>1 ? 1 : 0.8);
+  const tint = (x,y,z,pn) => { const out = Math.min(1, Math.hypot(x/W, (y-cy)/(h*0.42), z/W)), t = Math.max(0, Math.min(1, out*1.05 - 0.22 + pn + R(-.14,.14))); let c = t<0.5 ? mix(PAL.inn, PAL.mid, t*2) : mix(PAL.mid, PAL.out, t*2-1); if(rnd()<PAL.hp) c = mix(c, PAL.hot, R(.4,1)); const v = R(.82,1.12); return [c[0]*v, c[1]*v, c[2]*v]; };
+  for(const pd of pads){ const pn = R(-.22,.22), last = pd.pts.length-1; let nodes = pd.depth===2 ? 5 : 3;
+    for(let i=0;i<nodes;i++){ const f = pd.depth===2 ? 0.12+0.88*(i+rnd()*0.6)/nodes : R(0.55,1), u = Math.min(last-1e-4, f*last), a = Math.floor(u), t = u-a, A = pd.pts[a], B = pd.pts[a+1], yaw = pd.yaws[a+1];
+      for(const s of [-1,1]) for(let k=0;k<(i===nodes-1 ? 2 : 1);k++){ const ly = yaw+s*R(0.25,1.35), rad = R(0.02,0.095)*Math.sqrt(h/2.6), x = A.x+(B.x-A.x)*t+Math.cos(ly)*rad, y = A.y+(B.y-A.y)*t-R(-0.015,0.035), z = A.z+(B.z-A.z)*t+Math.sin(ly)*rad;
+        if(CL && hit(V(x,y,z))) continue; leaf(x, Math.max(0.04,y), z, ly+R(-.35,.35), R(0.12,0.75), R(-.4,.4), LS*R(0.75,1.25), tint(x,y,z,pn), true); } } }
+  // --- 根もとの落ち葉（紅葉の時期だけ） ---
+  if(m>=11 || m<=1) for(let i=0;i<70;i++){ const a = rnd()*PI2, d = W*1.15*Math.sqrt(rnd()), x = Math.cos(a)*d, z = Math.sin(a)*d; if(CL && hit(V(x,0.05,z))) continue; const c = tint(x*0.9, cy, z*0.9, R(-.3,.1)); leaf(x, (o.gy ? o.gy(x,z) : 0)+0.012+rnd()*0.008, z, rnd()*PI2, R(-.1,.1), R(-.12,.12), LS*R(.8,1.15), c.map(v => v*0.8), false); }
+  const geo = (p,n,c,ix) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n,3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c,3)); g.setIndex(ix); return g; };
+  const wood = new THREE.Mesh(geo(wp,wn,wc,wi), TK.mat.mjWood || (TK.mat.mjWood = new THREE.MeshStandardMaterial({color:0xffffff, vertexColors:true, roughness:.9})));
+  const lm = m>=10 || m<=2 ? 'mjRed' : 'mjGreen', lv = new THREE.Mesh(geo(lp,ln,lc,li), TK.mat[lm] || (TK.mat[lm] = new THREE.MeshStandardMaterial({color:0xffffff, vertexColors:true, side:THREE.DoubleSide, roughness:.62, emissive:lm==='mjRed' ? 0x5a1206 : 0x16240a, emissiveIntensity:.35})));
+  for(const q of [wood, lv]){ q.castShadow = q.receiveShadow = true; G.add(q); }
+  // 葉は数が多いので、タップの判定は球で軽く済ませる（歩くモードではすり抜ける）
+  lv.raycast = (rc, hits) => { if(walk.on) return; const c = V(0,cy,0).applyMatrix4(lv.matrixWorld), pt = rc.ray.intersectSphere(new THREE.Sphere(c, W*0.95), V(0,0,0)); if(!pt) return; const d = rc.ray.origin.distanceTo(pt); if(d>=rc.near && d<=rc.far) hits.push({distance:d, point:pt, object:lv}); };
+  return G; }
 // 家（外壁＋少しの余白）にめり込む葉や枝を、外壁の外側へ押し出す。ローカル座標 v を受け取って直す
 const HX0 = -E-0.06, HX1 = 8+E+0.06, HZ0 = -E-0.06, HZ1 = 6+E+0.06;
 function houseClip(px, pz){ return v => { const x = v.x+px, z = v.z+pz; if(x>HX0 && x<HX1 && z>HZ0 && z<HZ1 && v.y < EAVE+1.2){
@@ -2040,6 +2102,7 @@ if(new URLSearchParams(location.search).has('adh')){
     succulent:{n:'多肉植物',t:'pot',h:.2,leaf:0x8ab08a,pot:0xc9b8a0},
     pot:{n:'鉢植え',t:'pot',h:.6,leaf:0x4f8a3e,pot:0xc77a4a}};
   const KLOOK = {'木':'olive','低木':'tsutsuji','草花':'tulip','野菜':'tomato','ハーブ':'basil','多肉':'succulent','鉢植え':'pot','芝':'lawn'};
+  const MJC = {};   // 作ったモミジを使い回す（毎回作り直さない）
   function plantMesh(p){ const L = LOOKS[p.look] || LOOKS[KLOOK[p.kind]] || LOOKS.pot; const G = new THREE.Group(); G.userData.adhPlant = p.id;
     const add2 = (geo, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, typeof c==='number'?mm(c):c); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); m.castShadow = true; m.receiveShadow = true; G.add(m); return m; };
     const s = Math.max(.08, Math.min(6, +p.h || L.h)), k = s / L.h;
@@ -2049,6 +2112,10 @@ if(new URLSearchParams(location.search).has('adh')){
     const TT = {tree:'round', multi:'vase', layer:'layer', cone:'cone', hedge:'hedge', shrub:'bush', bush:'bush'};
     if(TT[L.t]){ const key = LOOKS[p.look] ? p.look : (KLOOK[p.kind] || 'pot');
       const KIND = {olive:'fine', tonerico:'fine', momiji:'maple', conifer:'needle', tsutsuji:'fine', hedge:'fine', rosemary:'needle'};
+      if(key==='momiji'){ const ck = [p.id,s,p.x,p.z,MON].join('|'); let T = MJC[ck];
+        if(!T){ const y0 = p.x!=null ? groundY(p.x, p.z) : 0; T = MJC[ck] = makeMomiji({h:s, seed:p.id, mon:MON, clip: p.x!=null ? houseClip(p.x, p.z) : null, gy: p.x!=null ? (x,z) => groundY(p.x+x, p.z+z)-y0 : null}); }
+        G.add(T); if(p.warn) add2(new THREE.SphereGeometry(.08,10,8), new THREE.MeshBasicMaterial({color:0xff7a3c}), 0, s*1.05+.35, 0);
+        return G; }
       const sak = L.n==='サクラ';
       const T = makeTree({h:s, w: L.t==='tree' ? s*0.3*(L.wide||1) : L.t==='multi' ? s*0.27 : L.t==='layer' ? s*0.42 : L.t==='cone' ? s*0.24 : L.t==='hedge' ? 0.3 : s*0.6,
         shape:TT[L.t], stems:L.t==='multi'?3:1, kind:KIND[key]||'broad', leaf: autumn&&L.aut ? L.aut : (sak&&bloom ? 0x7f9f5e : L.leaf), bark:L.trunk||0x6b5544,
