@@ -4251,7 +4251,7 @@ addEventListener("message",e=>{const d0=e.data||{};if(mgFrame&&e.source===mgFram
 $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garden");
 
 /* ---- スマホの「戻る」でアプリを閉じないように：開いている画面を1つずつ閉じる ---- */
-(()=>{let lastBack=0;const guard=()=>{try{if(!(window.history.state&&window.history.state.adh))window.history.pushState({adh:1},"")}catch(e){}};["pointerdown","keydown"].forEach(t=>addEventListener(t,guard,true));
+(()=>{let lastBack=0,useCW=!!window.ADH_STANDALONE&&"CloseWatcher" in window&&matchMedia("(pointer:coarse)").matches,cwOff=false,quitAsk=false;const guard=()=>{if(useCW||cwOff)return;try{if(!(window.history.state&&window.history.state.adh))window.history.pushState({adh:1},"")}catch(e){}};["pointerdown","keydown","click"].forEach(t=>addEventListener(t,guard,true));
   const vis=n=>n&&n.offsetParent!==null||(n&&getComputedStyle(n).position==="fixed"&&getComputedStyle(n).display!=="none");
   function closeTop(){const ovs=[...document.body.children].filter(n=>n.tagName==="DIV"&&getComputedStyle(n).position==="fixed"&&+getComputedStyle(n).zIndex>=900&&getComputedStyle(n).display!=="none"&&!n.classList.contains("lfspark"));
     if(ovs.length){const o=ovs[ovs.length-1];const bs=[...o.querySelectorAll("button")];const no=bs.find(b=>/^(やめる|閉じる|あとで|キャンセル|今のまま|いいえ)/.test(b.textContent.trim()));if(no)no.click();else o.remove();return true}
@@ -4264,12 +4264,21 @@ $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garde
     const hb=[...o.querySelectorAll("header button, button")].filter(b=>b.offsetParent!==null);const bk=hb.find(b=>/^(戻る|‹|←)/.test(b.textContent.trim()));if(bk){bk.click();return true}
     const cl=hb.find(b=>/閉じる|しまう|×|✕/.test(b.textContent.trim())||b.dataset.close);if(cl){cl.click();return true}
     o.classList.remove("open");return true}
-  addEventListener("popstate",()=>{const r=closeTop();
+  /* アプリ版：ホーム画面で「戻る」→ 終了していいか確認 */
+  const quit=()=>{cwOff=true;cwAll(w=>{const c=w.__adhCW;w.__adhCW=null;if(c)try{c.destroy()}catch(e){}});try{window.close()}catch(e){}
+    setTimeout(()=>{if(document.visibilityState==="hidden")return;if(!useCW){try{window.history.back()}catch(e){}}toast("もう一度「戻る」を押すと終了するよ")},350);setTimeout(()=>{cwOff=false;cwAll(cwArm)},5000)};
+  const askQuit=async()=>{if(quitAsk)return;quitAsk=true;const y=await askBox("アプリを終了しますか？","終了する","いいえ");quitAsk=false;if(y)quit()};
+  const cwAll=fn=>{fn(window);document.querySelectorAll("iframe").forEach(f=>{try{if(f.contentWindow&&f.contentWindow.document)fn(f.contentWindow)}catch(e){}})};
+  const cwArm=w=>{if(!useCW||cwOff||w.__adhCW||!w.CloseWatcher)return;try{const c=new w.CloseWatcher();w.__adhCW=c;c.onclose=()=>{if(w.__adhCW!==c)return;w.__adhCW=null;onBack();setTimeout(()=>cwAll(cwArm),0)}}catch(e){}};
+  if(useCW){cwArm(window);["pointerup","click","focus","pageshow"].forEach(t=>addEventListener(t,()=>cwAll(cwArm),true));document.addEventListener("load",e=>{if(e.target&&e.target.tagName==="IFRAME")cwAll(cwArm)},true)}
+  addEventListener("popstate",()=>{if(!cwOff)onBack()});
+  function onBack(){const r=closeTop();
     if(r==="mg"){mgBackCb=h=>{if(!h){$("mgP").classList.remove("open");if(lfTab==="mygarden")lfDraw()}};try{mgFrame.contentWindow.postMessage({type:"mg-back"},"*")}catch(e){$("mgP").classList.remove("open")}setTimeout(()=>{if(mgBackCb){mgBackCb=null;$("mgP").classList.remove("open")}},600);guard();return}
     if(r==="3d"){gdBackCb=h=>{if(!h)$("gd3dP").classList.remove("open")};try{gdFrame.contentWindow.postMessage({type:"adh-back"},"*")}catch(e){$("gd3dP").classList.remove("open")}setTimeout(()=>{if(gdBackCb){gdBackCb=null;$("gd3dP").classList.remove("open")}},600);guard();return}
     if(r){guard();return}
+    if(window.ADH_STANDALONE){guard();askQuit();return}
     if(Date.now()-lastBack<2000){window.history.back();return}
-    lastBack=Date.now();toast("もう一度「戻る」を押すとADHを閉じるよ");guard()})})();
+    lastBack=Date.now();toast("もう一度「戻る」を押すとADHを閉じるよ");guard()}})();
 /* ---- 右上のボタンをジャンルごとにまとめる ---- */
 const GRPS={grpWork:{t:"🛠 しごと・勉強",items:[["boardBtn","🗂","プロジェクト","開発の進み具合"],["meetBtn","🤝","AIチーム会議","みんなで相談"],["studyBtn","📚","生成AIパスポート","勉強・暗記カード"],["shelfBtn","📖","本棚","デザイン図鑑・植物図鑑など"]]},
  grpUs:{t:"💖 ふたりのこと",items:[["memBtn","📝","記憶ノート","覚えていること"],["bondBtn","💖","思い出アルバム","ふたりの思い出"],["logBtn","📜","ログ","これまでの会話"],["skinBtn","🎨","キャラ切り替え","紬・燈と差分"]]}};
