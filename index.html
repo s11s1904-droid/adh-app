@@ -2569,11 +2569,11 @@ async function viewLesson(B,c,i){const id=`c${c.n}t${i}`,topic=c.topics[i];
   const body=el("div",null,"……");box.append(body);B.append(lg,box);
   let text=null,ver=0;const db=await dbP;
   try{if(db){const d=await db.doc("studyl/"+id).get();if(d.exists){const x=cl(d.data());text=x.text;ver=x.v||1}}}catch(e){}
-  if(!text){if(!sample){body.textContent="いまはClaudeにつながらないみたい。";return}
+  if(!text){if(!canGen()){body.textContent=window.ADH_STANDALONE?"この単元の解説は、アプリ版にはまだ入っていないみたい。":"いまはClaudeにつながらないみたい。";return}
     try{text=await genLesson(c,topic,id,body);ver=lessonVer(c)}catch(e){body.textContent="ごめんね、解説を書けなかった……もう一度開いてみて。";return}}
   setRich(body,text);
   const first=!slog.read[id];slog.read[id]=Date.now();markDay();if(first){addXP(20);missionTick("read")}checkBadges();saveSlog();
-  if(ver<lessonVer(c)&&sample){const rw=el("button","cbtn",ver>=2?"✨ ルビ付きで書き直す":"✨ マーカー付きで書き直す");rw.type="button";rw.onclick=async()=>{rw.disabled=true;try{text=await genLesson(c,topic,id,body);setRich(body,text);rw.remove()}catch(e){setRich(body,text);rw.disabled=false;toast("書き直せなかった……")}};box.append(rw)}
+  if(ver<lessonVer(c)&&canGen()){const rw=el("button","cbtn",ver>=2?"✨ ルビ付きで書き直す":"✨ マーカー付きで書き直す");rw.type="button";rw.onclick=async()=>{rw.disabled=true;try{text=await genLesson(c,topic,id,body);setRich(body,text);rw.remove()}catch(e){setRich(body,text);rw.disabled=false;toast("書き直せなかった……")}};box.append(rw)}
   const ask=el("div","ask");const inp=document.createElement("input");inp.placeholder="わからないところを質問…";const go=el("button","cbtn","質問");go.type="button";ask.append(inp,go);B.append(ask);
   const out=el("div");B.append(out);
   go.onclick=async()=>{const q=inp.value.trim();if(!q||!sample)return;inp.value="";const a=el("div","qa");const qq=el("div",null,"Q. "+q);qq.style.fontWeight="700";const ans=el("div",null,"……");a.append(qq,ans);out.append(a);
@@ -2614,8 +2614,10 @@ ${seen||"（まだなし）"}
 function pickPractice(c,topic,count){const bank=(sq[c.n]||[]).filter(q=>!slog.flag[q.id]&&(!topic||q.topic===topic||q.topic.includes(topic.slice(0,6))));
   const un=bank.filter(q=>!slog.ans[q.id]),wr=bank.filter(q=>slog.ans[q.id]&&!slog.ans[q.id].last);
   const sh=a=>a.sort(()=>Math.random()-.5);return sh(un).concat(sh(wr)).slice(0,count)}
+function canGen(){return !!sample&&!(window.ADH_STANDALONE&&!(window.ADH_API&&window.ADH_API.ready&&window.ADH_API.ready()))}
 async function startPractice(c,topic,count=5){await loadBank(c.n);let qs=pickPractice(c,topic,count);
-  if(qs.length<count){const need=count-qs.length;
+  if(qs.length<count&&!canGen()){const have=new Set(qs.map(q=>q.id));const more=(sq[c.n]||[]).filter(q=>!have.has(q.id)&&!slog.flag[q.id]&&(!topic||q.topic===topic||q.topic.includes(topic.slice(0,6))));qs=qs.concat(more.sort(()=>Math.random()-.5).slice(0,count-qs.length))}
+  if(qs.length<count&&canGen()){const need=count-qs.length;
     stView(B=>B.append(el("div","gen",`✍ Claudeが新しい問題を${need}問作ってるよ……\n（30秒〜1分ほどかかることがあるよ）`)),"✏️ 問題を準備中");
     try{const g=await genQuestions(c,topic,need);qs=qs.concat(g)}catch(e){stStack.pop();drawSt();toast("問題を作れなかったよ……もう一度試してね（"+((e&&e.code)||"")+"）");return}
     stStack.pop()}
@@ -2625,7 +2627,7 @@ function startReview(){const all=[].concat(...CHAPS.map(c=>sq[c.n]||[])).filter(
   if(!all.length){toast("いま復習が必要な問題はないよ。練習問題を解いてみよう！");return}
   runQuiz(all.sort(()=>Math.random()-.5).slice(0,10),{title:"🔁 苦手を復習"})}
 function viewExamPrep(B){const need=CHAPS.map(c=>({c,have:(sq[c.n]||[]).filter(q=>!slog.flag[q.id]).length}));
-  const lack=need.filter(x=>x.have<12);
+  const lack=canGen()?need.filter(x=>x.have<12):[];
   B.append(el("div","gen","本番と同じ60分・60問。各章から12問ずつ出すよ。終わるまで正解は見えないから、本番のつもりでね。"));
   need.forEach(x=>B.append(el("div","cs",`第${x.c.n}章：ストック ${x.have}問 / 12問`)));
   if(lack.length){const g=el("button","go",`足りない問題を作る（${lack.reduce((a,x)=>a+12-x.have,0)}問・数分かかるよ）`);g.type="button";
