@@ -6157,5 +6157,10 @@ if(typeof twRender==="function"){const old=twRender;window.twRender=function(){o
 window.__walk={go:(x,y)=>go([x*K,y*K]),spot:id=>{const s=SPOT.find(a=>a.id===id);go([s.sx,s.sy],s)},get st(){return {pos:pos.map(v=>Math.round(v/K)),path:path.length,acts:acts.map(a=>a.id),fish:fish&&fish.st,cam,bad:SPOT.filter(s=>!route([300*K,1560*K],near(s.sx,s.sy))).map(s=>s.id),off:SPOT.filter(s=>{const[i,j]=cellOf(s.sx,s.sy);return !free[j*N+i]}).map(s=>s.id)}},env:e=>{env=Object.assign(cond(),e);return prep()}};
 })();
 </script>
+<script id="goJs">
+/* ウィジェットから、開きたい画面へ直接入る（?go=walk など） */
+(()=>{const g=new URLSearchParams(location.search).get("go");if(!g)return;try{history.replaceState(history.state,"",location.pathname)}catch(e){}
+const T={walk:()=>walkOpen(),book:()=>shOpen(),study:()=>document.getElementById("studyBtn").click(),life:()=>lfOpen("home"),cafe:()=>openCafe()};if(!T[g])return;setTimeout(()=>{try{T[g]()}catch(e){}},900)})();
+</script>
 </body>
 </html>
