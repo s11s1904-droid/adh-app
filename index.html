@@ -6159,7 +6159,7 @@ window.__walk={go:(x,y)=>go([x*K,y*K]),spot:id=>{const s=SPOT.find(a=>a.id===id)
 </script>
 <script id="goJs">
 /* ウィジェットから、開きたい画面へ直接入る（?go=walk など） */
-(()=>{const g=new URLSearchParams(location.search).get("go");if(!g)return;try{history.replaceState(history.state,"",location.pathname)}catch(e){}
+(()=>{const g=new URLSearchParams(location.search).get("go");if(!g)return;try{window.history.replaceState(window.history.state,"",location.pathname)}catch(e){}
 const T={walk:()=>walkOpen(),book:()=>shOpen(),study:()=>document.getElementById("studyBtn").click(),life:()=>lfOpen("home"),cafe:()=>openCafe()};if(!T[g])return;setTimeout(()=>{try{T[g]()}catch(e){}},900)})();
 </script>
 </body>
