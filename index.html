@@ -2739,23 +2739,31 @@ function slotSelect(t){const sel=document.createElement("select");const o0=el("o
   sel.onchange=async()=>{t.slot=sel.value;await checkAlign(t);renderSkin()};return sel}
 
 /* ---------- data move (export / import) ---------- */
-const MOVE_COLS=["chatlog","memory","projects","meetings","meetcfg","studyq","studyl","studylog","skin","briefings","music","tablet"];
-async function exportAll(btn){const db=await dbP;if(!db){toast("保存データに接続できなかったよ");return}btn.disabled=true;const old=btn.textContent;btn.textContent="まとめ中…";
+const MOVE_COLS=["chatlog","memory","projects","meetings","meetcfg","studyq","studyl","studylog","skin","briefings","music","tablet","life","lifeimg"];
+async function exportAll(btn,only){const db=await dbP;if(!db){toast("保存データに接続できなかったよ");return}btn.disabled=true;const old=btn.textContent;btn.textContent="まとめ中…";
   try{const out={app:"ADH",v:1,at:new Date().toISOString(),docs:{},ls:{},blobs:{}};
-    for(const c of MOVE_COLS){try{const s=await db.collection(c).get();s.docs.forEach(d=>{out.docs[c+"/"+d.id]=cl(d.data())})}catch(e){}}
-    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(adh|aidevhub)/.test(k))out.ls[k]=localStorage.getItem(k)}
+    if(only==="look"){out.only="look";for(const p of ["skin/main","skin/room","memory/econ"]){const d=await db.doc(p).get();if(d.exists)out.docs[p]=cl(d.data())}}
+    else for(const c of MOVE_COLS){try{const s=await db.collection(c).get();s.docs.forEach(d=>{out.docs[c+"/"+d.id]=cl(d.data())})}catch(e){}}
+    if(!only)for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^(adh|aidevhub)/.test(k))out.ls[k]=localStorage.getItem(k)}
     const ids=new Set();(JSON.stringify(out.docs)+JSON.stringify(out.ls)).replace(/_blob\/([A-Za-z0-9_-]+)/g,(m,id)=>{ids.add(id);return m});
-    let n=0;for(const id of ids){btn.textContent=`画像をまとめ中… ${++n}/${ids.size}`;try{const r=await fetch((window.ADH_STANDALONE?"":"/")+"_blob/"+id);if(!r.ok)continue;const b=await r.blob();if(b.size>15e6)continue;out.blobs[id]={type:b.type,data:await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.readAsDataURL(b)})}}catch(e){}}
-    const js=JSON.stringify(out),fname="adh-data-"+today()+".json",blob=new Blob([js],{type:"application/json"});let dl=null;if(!window.ADH_STANDALONE){try{dl=await claude.use("downloads")}catch(e){}}
-    if(dl){try{await dl.save({filename:fname,data:js})}catch(e){toast("保存をやめたよ");btn.disabled=false;btn.textContent=old;return}}else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+    let n=0,miss=0;const Q=[...ids],one=async()=>{while(Q.length){const id=Q.shift();try{const r=await fetch((window.ADH_STANDALONE?"":"/")+"_blob/"+id);if(!r.ok)throw 0;const b=await r.blob();if(b.size>15e6)throw 0;out.blobs[id]={type:b.type,data:await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(b)})}}catch(e){miss++}btn.textContent=`画像をまとめ中… ${++n}/${ids.size}`}};await Promise.all([1,2,3,4,5,6].map(one));
+    if(miss)toast(`読めなかった画像が${miss}枚あったよ`);
+    const js=JSON.stringify(out),fname=(only==="look"?"adh-look-":"adh-data-")+today()+".json",blob=new Blob([js],{type:"application/json"});let dl=null;if(!window.ADH_STANDALONE){try{dl=await claude.use("downloads")}catch(e){}}
+    if(dl){try{await dl.save({filename:fname,data:blob})}catch(e){toast("保存をやめたよ");btn.disabled=false;btn.textContent=old;return}}else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
     toast(`書き出したよ（${(blob.size/1048576).toFixed(1)}MB）`)}catch(e){toast("書き出しに失敗しちゃった")}btn.disabled=false;btn.textContent=old}
-async function importAll(file){if(!file)return;if(!await askBox("このファイルのデータで、いまのデータを上書きするよ。いい？","上書きする"))return;
-  try{const d=JSON.parse(await file.text());if(d.app!=="ADH")throw 0;const db=await dbP;
-    if(window.ADH_STANDALONE&&window.ADH_putBlob)for(const [id,b] of Object.entries(d.blobs||{}))await window.ADH_putBlob(id,b.type,b.data);
-    const fix=s=>window.ADH_STANDALONE?s.replace(/"\/_blob\//g,'"_blob/'):s;
-    for(const [p,v] of Object.entries(d.docs||{})){try{await db.doc(p).set(JSON.parse(fix(JSON.stringify(v))))}catch(e){}}
-    for(const [k,v] of Object.entries(d.ls||{})){try{localStorage.setItem(k,fix(v))}catch(e){}}
-    toast("読み込んだよ。画面を読み込み直すね");setTimeout(()=>location.reload(),1200)}catch(e){toast("このファイルは読み込めなかったよ")}}
+function moveAsk(only){return new Promise(res=>{const ov=el("div");ov.style.cssText="position:fixed;inset:0;z-index:999;background:rgba(20,12,8,.55);display:flex;align-items:center;justify-content:center;padding:20px";const bx=el("div");bx.style.cssText="background:#fffaf3;border-radius:18px;padding:18px 16px;max-width:360px;width:100%;color:#3a2a22;display:flex;flex-direction:column;gap:9px";bx.append(el("b",null,"どこまで取り込む？"));
+  const L=[["look","絵だけ","家具・喫茶店・窓の絵。豆やお店の続きは、いまのまま"],["shop","絵と、お店・お部屋の続き","豆・営業日・家具の配置を、ファイルの内容に置き換えるよ"]];if(!only)L.push(["all","ぜんぶ","会話・勉強・くらしも置き換えるよ。いまの記録は消えるよ"]);
+  L.forEach(([k,t,s])=>{const b=el("button");b.type="button";b.style.cssText="text-align:left;border:2px solid #d9c3ad;background:#fff;border-radius:14px;padding:11px 13px;font:inherit;color:inherit;cursor:pointer";const x=el("b",null,t),y=el("div",null,s);x.style.fontSize="15px";y.style.cssText="font-size:12.5px;line-height:1.5;color:#6b5546;margin-top:2px";b.append(x,y);b.onclick=()=>{ov.remove();res(k)};bx.append(b)});
+  const no=el("button",null,"やめる");no.type="button";no.style.cssText="border:0;background:none;font:inherit;font-weight:700;color:#6b5546;padding:9px;cursor:pointer";no.onclick=()=>{ov.remove();res(null)};bx.append(no);ov.append(bx);document.body.append(ov)})}
+async function importAll(file){if(!file)return;let d;try{toast("ファイルを読んでいるよ…");d=JSON.parse(await file.text());if(d.app!=="ADH")throw 0}catch(e){toast("このファイルは読み込めなかったよ。ADHで書き出したファイルを選んでね");return}
+  const how=await moveAsk(d.only);if(!how)return;
+  try{const db=await dbP;if(!db)throw 0;const docs=Object.entries(d.docs||{}).filter(([p])=>how==="all"||p.startsWith("skin/")||(how==="shop"&&p==="memory/econ"));
+    if(window.ADH_STANDALONE&&window.ADH_putBlob){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}const need=how==="all"?null:JSON.stringify(docs);for(const [id,b] of Object.entries(d.blobs||{}))if(!need||need.includes(id))await window.ADH_putBlob(id,b.type,b.data)}
+    const fix=s=>window.ADH_STANDALONE?s.replace(/"\/_blob\//g,'"_blob/'):s;let bad=0;
+    for(const [p,v] of docs){try{await db.doc(p).set(JSON.parse(fix(JSON.stringify(v))))}catch(e){bad++}}
+    if(how==="all")for(const [k,v] of Object.entries(d.ls||{})){try{localStorage.setItem(k,fix(v))}catch(e){bad++}}
+    {const e=docs.find(([p])=>p==="memory/econ");if(e)econ=JSON.parse(fix(JSON.stringify(e[1])))}
+    if(bad)throw 0;toast("取り込んだよ。画面を読み込み直すね");setTimeout(()=>location.reload(),1200)}catch(e){toast("途中で保存できなかったよ。スマホの空き容量を確かめて、もう一度試してね")}}
 function moveSection(){const s=el("div","charpick");s.append(el("h4",null,"データの引っ越し・バックアップ"));const p=el("p","empty",window.ADH_STANDALONE?"claude.ai版で書き出したファイルを読み込むと、データを引っ越せるよ。バックアップの書き出しもできるよ。":"アプリ版（スマホ用）にデータを引っ越すときは、ここで書き出したファイルをアプリ版で読み込んでね。");p.style.cssText="text-align:left;font-size:12px;margin:0 0 6px";s.append(p);
   const r=el("div","cprow");const ex=el("button","cpc","書き出す");ex.type="button";ex.onclick=()=>exportAll(ex);r.append(ex);
   const im=el("label","cpc","読み込む");const fi=document.createElement("input");fi.type="file";fi.accept="application/json,.json";fi.style.display="none";fi.onchange=()=>importAll(fi.files[0]);im.append(fi);r.append(im);s.append(r);return s}
@@ -6205,9 +6213,10 @@ window.__walk={go:(x,y)=>go([x*K,y*K]),spot:id=>{const s=SPOT.find(a=>a.id===id)
 .tbms li.on{color:#7a6252}.tbms li.on::before{content:"✓";background:var(--tk);border-color:var(--tk);color:#fff;font-size:11px;line-height:14px;text-align:center}
 #tabP .tbbtn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:var(--tk);color:#fff;font-weight:700;font-size:15px;padding:13px;text-align:center}
 .tbbk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:4px}
-#tabP .tbk{position:relative;border:0;border-radius:4px 9px 9px 4px;aspect-ratio:3/4;background:var(--c);color:var(--k);padding:12px 10px 12px 19px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 8px rgba(60,35,20,.28)}
-.tbk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:rgba(0,0,0,.2);border-radius:4px 0 0 4px}
-.tbk b{font-size:13.5px;line-height:1.4;word-break:auto-phrase}.tbk::after{content:"";display:block;width:26px;height:3px;border-radius:2px;background:var(--g)}
+#tabP .tbk{border:0;background:none;padding:0;display:flex;flex-direction:column;gap:7px;min-width:0}
+.tbk .tbcv{width:100%;filter:drop-shadow(0 3px 5px rgba(60,35,20,.35))}.tbk .dzcvpick,.tbk .open{display:none}
+.tbk .ttl{font-size:12px;font-weight:700;line-height:1.35;text-align:center;color:#3A2A22;word-break:auto-phrase}
+.tbmv{margin-bottom:12px}.tbmv>b{font-size:16px}.tbmv>p{font-size:13px;line-height:1.6;color:#6b5546;margin:4px 0 0}
 @media (prefers-reduced-motion:reduce){#tabBar svg{transition:none}#tabP button:active{transform:none}}
 </style>
 <script id="tabJs">
@@ -6237,9 +6246,15 @@ study(){const ds=daysTo(EXAM.start),ms=mstate(),c=el("div","tbex");
 play(){const n=walkN();hero("walk_"+season(),"お散歩・森の川辺",n?`${n}種類見つけたよ`:"歩いて、魚や苔、落としものを探そう","出発",()=>walkOpen());
   const vis=$("roomBtn").classList.contains("vis");
   grid([["cafe","Café Shiyo","コーヒーを淹れる",()=>openCafe()],["room","お部屋",vis?"だれか遊びに来てるよ":"模様替えと家具",()=>openRoom()],["garden","わたしの庭","花を育てる",()=>mg3D()],["house","わが家の3D模型","家と庭をながめる",()=>gd3D()]]);
-  head("町へ");hero("town","町のマップ","お店をめぐる","開く",()=>openTown())},
+  head("町へ");hero("town","町のマップ","お店をめぐる","開く",()=>openTown());
+  const has=!!(RSKIN.cafe&&RSKIN.cafe.ui);
+  if(window.ADH_STANDALONE&&!has){const c=el("div","tbex tbmv");c.append(el("b",null,"お店とお部屋の絵を取り込む"),el("p",null,"絵はclaude.ai版のADHに残っているよ。あちらの「あそぶ」から書き出したファイルを、ここで選んでね。"),tap(el("button","tbbtn","ファイルを選ぶ"),()=>movePick()));body.insertBefore(c,body.firstChild)}
+  else{head("引っ越し");list([window.ADH_STANDALONE?["📥","絵とお店のデータを取り込む","claude.ai版で書き出したファイルから",()=>movePick()]:["📤","アプリ版へ絵とお店を送る","ファイルに書き出して、アプリ版で取り込むよ",()=>moveOut()]])}},
 book(){hero("shelf","本棚",`${SHELF.length}冊・並べ替えもできるよ`,"開く",()=>shOpen());head("すぐに開く");
-  const g=el("div","tbbk");SHELF.forEach(b=>{const k=tap(el("button","tbk"),()=>{if(b.id==="plant"){lfOpen("zukan");return}b.open();const c=$("dzbClose");if(c)c.onclick=()=>$("dzP").classList.remove("open")});k.style.cssText=`--c:${b.col};--g:${b.band};--k:${b.ink}`;k.append(el("b",null,b.title));g.append(k)});body.append(g)}};
+  const g=el("div","tbbk");SHELF.forEach(b=>{const k=tap(el("button","tbk"),()=>{if(b.id==="plant"){lfOpen("zukan");return}b.open();const c=$("dzbClose");if(c)c.onclick=()=>$("dzP").classList.remove("open")});const f=shFace(b);f.classList.add("tbcv");k.append(f,el("span","ttl",b.title));g.append(k)});body.append(g)}};
+/* 引っ越し：絵とお店だけを軽く書き出す・取り込む範囲を選ぶ */
+let mvBusy=false;const moveOut=async()=>{if(mvBusy)return;mvBusy=true;toast("絵をまとめているよ。1分ほど待ってね");try{await exportAll(document.createElement("button"),"look")}finally{mvBusy=false}};
+window.movePick=()=>{const f=document.createElement("input");f.type="file";f.style.display="none";document.body.append(f);f.onchange=()=>{const x=f.files[0];f.remove();if(x)importAll(x)};f.click()};
 const TT={study:["勉強","今日もひとつずつ"],play:["あそぶ","どこへ行く？"],book:["図鑑","気になる本をどうぞ"]};
 const life=()=>$("lifeP").classList.contains("open");
 const mark=()=>TABS.forEach(([k])=>{B[k].classList.toggle("on",k===cur);if(k===cur)B[k].setAttribute("aria-current","page");else B[k].removeAttribute("aria-current")});
