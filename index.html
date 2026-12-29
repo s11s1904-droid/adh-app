@@ -4261,6 +4261,8 @@ $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garde
     if(!opens.length)return false;opens.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0));const o=opens[0];
     if(o.id==="walkP"&&window.walkBack){walkBack();return true}
     if(o.id==="lifeP"&&lfTab!=="home"){lfTab="home";lfDraw();return true}
+    if(window.tabBack&&(o.id==="lifeP"||o.id==="tabP"))return tabBack();
+    if(o.id==="cafeP"){const cc=$("cfCfg");if(cc&&!cc.hidden&&cc.offsetParent!==null){cc.hidden=true;return true}}
     if(o.id==="studyP"&&$("stBack").style.display!=="none"){$("stBack").click();return true}
     const hb=[...o.querySelectorAll("header button, button")].filter(b=>b.offsetParent!==null);const bk=hb.find(b=>/^(戻る|‹|←)/.test(b.textContent.trim()));if(bk){bk.click();return true}
     const cl=hb.find(b=>/閉じる|しまう|×|✕/.test(b.textContent.trim())||b.dataset.close);if(cl){cl.click();return true}
@@ -6156,6 +6158,105 @@ const tb=$("townBtn");if(tb){const b=el("button","walkbtn","🥾");b.type="butto
 if(typeof twRender==="function"){const old=twRender;window.twRender=function(){old.apply(this,arguments);if(TW.shop)return;const c=el("div","cfcard");c.innerHTML=`<h4>🥾 お散歩</h4><div class="cfrow twrow" id="twWalk"><div class="nm"><span style="font-size:22px;margin-right:6px">🌳</span><b>森の川辺</b><br><small>歩いて、魚や苔、落としものを探そう</small></div><span>›</span></div>`;const B=$("townBody"),m=B.querySelector(".twmap");m?m.after(c):B.append(c);c.querySelector("#twWalk").onclick=()=>{closeTown();walkOpen()}}}
 window.__walk={go:(x,y)=>go([x*K,y*K]),spot:id=>{const s=SPOT.find(a=>a.id===id);go([s.sx,s.sy],s)},get st(){return {pos:pos.map(v=>Math.round(v/K)),path:path.length,acts:acts.map(a=>a.id),fish:fish&&fish.st,cam,bad:SPOT.filter(s=>!route([300*K,1560*K],near(s.sx,s.sy))).map(s=>s.id),off:SPOT.filter(s=>{const[i,j]=cellOf(s.sx,s.sy);return !free[j*N+i]}).map(s=>s.id)}},env:e=>{env=Object.assign(cond(),e);return prep()}};
 })();
+</script>
+<style id="tabCss">
+/* ==== 下のタブ（ホーム／勉強／あそぶ／くらし／図鑑） ==== */
+#game{--tabh:calc(58px + env(safe-area-inset-bottom));--tk:#B0653E}
+#game.ch-akari{--tk:#2f5d4e}
+#tabBar{flex:none;height:var(--tabh);display:flex;background:#FFFAF3;border-top:1px solid #EADBC8;padding:5px 4px calc(5px + env(safe-area-inset-bottom));z-index:9;position:relative}
+#tabBar button{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:#7d6656;font:inherit;font-size:11px;font-weight:700;border-radius:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tabBar svg{width:44px;height:25px;padding:1.5px 0;border-radius:99px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:background .18s}
+#tabBar button.on{color:var(--tk)}#tabBar button.on svg{background:#F6E2CF}#game.ch-akari #tabBar button.on svg{background:#DDEBE3}
+#tabBar button:focus-visible,#tabP button:focus-visible{outline:2px solid var(--tk);outline-offset:1px}
+#tabBar i{position:absolute;top:0;left:calc(50% + 9px);min-width:17px;font-style:normal;background:#C8412C;color:#fff;border-radius:99px;font-size:10px;line-height:17px;text-align:center;padding:0 4px}
+#tabBar i.dot{min-width:9px;width:9px;height:9px;padding:0;top:3px}
+/* 上のバーと左上は、タブに引っ越した分をしまう */
+#game .hud #grpWork,#game .hud #lifeBtn,#game .hud #gardenBtn,#game #townBtn,#game .walkbtn{display:none!important}
+#game .hud .btns{gap:8px;display:flex}#game .hud .btns #mailBtn,#game .hud .btns #grpUs{min-width:40px;min-height:36px;font-size:16px}
+#game>.input{padding-bottom:10px}#game>.note.qt{display:none}
+#lifeP{bottom:var(--tabh)}#lifeClose{display:none}
+#lifeP>header{order:0}#lifeP>.lfnav{order:1;position:static;flex:none;border:0;border-bottom:1px solid #EADBC8;padding:5px 6px;background:#FBF5EC;gap:2px}#lifeP>#lifeBody{order:2}
+#lifeP>.lfnav button{padding:3px 0}#lifeP>.lfnav span{font-size:18px}#lifeP>.lffab{bottom:18px}
+/* まとめページ */
+#tabP{position:absolute;inset:0 0 var(--tabh);z-index:8;display:none;flex-direction:column;background:#FBF5EC;color:#3A2A22}
+#tabP.open{display:flex}
+#tabP>header{flex:none;padding:16px 18px 10px;display:flex;align-items:baseline;gap:10px}
+#tabP>header b{font-size:22px}#tabP>header small{font-size:12.5px;color:#7a6252}
+#tabP .tbb{flex:1;overflow-y:auto;padding:2px 14px 24px;overscroll-behavior:contain}
+#tabP button{font:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tabP button:active{transform:scale(.98)}
+.tbh{font-size:13px;font-weight:700;color:#7a6252;margin:18px 4px 8px}
+.tbhero{display:block;width:100%;border:0;border-radius:20px;overflow:hidden;background:#fff;padding:0;box-shadow:0 2px 8px rgba(90,58,44,.14)}
+.tbhero .im{display:block;height:148px;background:#cdb795 center/cover}
+.tbhero .tx{display:flex;align-items:center;gap:10px;padding:11px 14px 12px}.tbhero .tx span{flex:1;min-width:0}
+.tbhero b,.tbc b,.tbr b{display:block;font-size:15px;line-height:1.4}.tbhero small,.tbc small,.tbr small{display:block;font-size:12px;line-height:1.45;color:#7a6252}
+.tbgo{flex:none;background:var(--tk);color:#fff;border-radius:99px;font-size:13px;font-weight:700;padding:7px 15px;font-style:normal}
+.tbg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tbc{border:0;border-radius:18px;overflow:hidden;background:#fff;padding:0;box-shadow:0 1px 5px rgba(90,58,44,.13)}
+.tbc .im{display:block;aspect-ratio:4/2.7;background:#cdb795 center/cover}.tbc .tx{display:block;padding:8px 12px 10px}
+.tbl{background:#fff;border-radius:18px;box-shadow:0 1px 5px rgba(90,58,44,.12);overflow:hidden}
+.tbr{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:11px 14px;min-height:58px}.tbr+.tbr{border-top:1px solid #F1E5D6}
+.tbr .ic{flex:none;width:28px;text-align:center;font-size:21px}.tbr .nm{flex:1;min-width:0}.tbr::after{content:"›";color:var(--tk);font-size:20px}
+.tbex{background:#fff;border-radius:20px;padding:14px;box-shadow:0 2px 8px rgba(90,58,44,.14)}
+.tbex .a{display:flex;gap:13px;align-items:center}.tbex img{width:74px;height:74px;border-radius:18px;object-fit:cover;flex:none}
+.tbex .a b{font-size:17px;display:block}.tbex .a b em{font-style:normal;font-size:32px;color:var(--tk);margin:0 3px;font-variant-numeric:tabular-nums}.tbex .a small{font-size:12.5px;color:#7a6252}
+.tbms{list-style:none;margin:12px 0 0;padding:0;font-size:13.5px}.tbms li{display:flex;gap:9px;align-items:center;padding:4px 0}.tbms li::before{content:"";width:17px;height:17px;border-radius:50%;border:1.7px solid #C9B29C;flex:none;box-sizing:border-box}
+.tbms li.on{color:#7a6252}.tbms li.on::before{content:"✓";background:var(--tk);border-color:var(--tk);color:#fff;font-size:11px;line-height:14px;text-align:center}
+#tabP .tbbtn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:var(--tk);color:#fff;font-weight:700;font-size:15px;padding:13px;text-align:center}
+.tbbk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;margin-top:4px}
+#tabP .tbk{position:relative;border:0;border-radius:4px 9px 9px 4px;aspect-ratio:3/4;background:var(--c);color:var(--k);padding:12px 10px 12px 19px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 8px rgba(60,35,20,.28)}
+.tbk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:rgba(0,0,0,.2);border-radius:4px 0 0 4px}
+.tbk b{font-size:13.5px;line-height:1.4;word-break:auto-phrase}.tbk::after{content:"";display:block;width:26px;height:3px;border-radius:2px;background:var(--g)}
+@media (prefers-reduced-motion:reduce){#tabBar svg{transition:none}#tabP button:active{transform:none}}
+</style>
+<script id="tabJs">
+/* 下のタブ：ホーム／勉強／あそぶ／くらし／図鑑。機能の入口をここに集める */
+(()=>{const G=$("game");let cur="home";
+const IC={home:'<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/>',study:'<path d="M12 6.5C10 5 7 4.5 3.5 4.800v13C7 17.5 10 18 12 19.5c2-1.5 5-2 8.5-1.700v-13C17 4.5 14 5 12 6.5zM12 6.5v13"/>',play:'<path d="M7 7.5h10a4.5 4.5 0 0 1 4.400 5.300l-.5 2.700a2.300 2.300 0 0 1-4 1.100L15 14.5H9l-1.900 2.100a2.300 2.300 0 0 1-4-1.100l-.5-2.700A4.5 4.5 0 0 1 7 7.5zM8 9.5v3M6.5 11h3M15.5 11h.01M17.5 11h.01"/>',life:'<path d="M4 10h16l-1.5 9.5h-13zM8 10l3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3"/>',book:'<path d="M4 4.5h4v15H4zM8 6.5h4v13H8zM13 7.200l3.900-1 3.5 12.600-3.900 1z"/>'};
+const TABS=[["home","ホーム"],["study","勉強"],["play","あそぶ"],["life","くらし"],["book","図鑑"]];
+const bar=el("nav");bar.id="tabBar";bar.setAttribute("aria-label","メインメニュー");const B={};
+TABS.forEach(([k,n])=>{const b=el("button");b.type="button";b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span>${n}</span>`;b.onclick=()=>tabGo(k);B[k]=b;bar.append(b)});G.append(bar);
+const P=el("div");P.id="tabP";P.innerHTML='<header><b></b><small></small></header><div class="tbb"></div>';G.append(P);
+const body=P.querySelector(".tbb"),esc=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const tap=(b,fn)=>{b.type="button";b.onclick=e=>{e.stopPropagation();fn()};return b};
+const head=t=>body.append(el("h3","tbh",t));
+const list=rows=>{const L=el("div","tbl");rows.forEach(([ic,n,s,fn])=>{const b=tap(el("button","tbr"),fn);b.innerHTML=`<span class="ic">${ic}</span><span class="nm"><b>${esc(n)}</b><small>${esc(s)}</small></span>`;L.append(b)});body.append(L)};
+const hero=(img,n,s,go,fn)=>{const b=tap(el("button","tbhero"),fn);b.innerHTML=`<span class="im" style="background-image:url(tabs/${img}.webp)"></span><span class="tx"><span><b>${esc(n)}</b><small>${esc(s)}</small></span><em class="tbgo">${go}</em></span>`;body.append(b)};
+const grid=cs=>{const g=el("div","tbg");cs.forEach(([img,n,s,fn])=>{const b=tap(el("button","tbc"),fn);b.innerHTML=`<span class="im" style="background-image:url(tabs/${img}.webp)"></span><span class="tx"><b>${esc(n)}</b><small>${esc(s)}</small></span>`;g.append(b)});body.append(g)};
+const stGo=fn=>{$("studyBtn").click();if(fn)fn()};
+const season=()=>{const m=new Date().getMonth()+1;return m<3||m>11?"winter":m<6?"spring":m<9?"summer":"autumn"};
+const walkN=()=>{try{return Object.keys((dzLS("adh_walk",null)||{}).f||{}).length}catch(e){return 0}};
+const PAGE={
+study(){const ds=daysTo(EXAM.start),ms=mstate(),c=el("div","tbex");
+  c.innerHTML=`<div class="a"><img alt="" src="${esc($("face").src)}"><div><b>${ds>0?`試験まで<em>${ds}</em>日`:ds>-28?"試験期間中だよ":"生成AIパスポート"}</b><small>${streak()}日連続・Lv${lvInfo(slog.xp||0).lv}</small></div></div><ul class="tbms">${MISSIONS.map(x=>`<li class="${ms.done&&ms.done[x.id]?"on":""}">${esc(x.t)}</li>`).join("")}</ul>`;
+  c.append(tap(el("button","tbbtn","勉強ノートを開く"),()=>stGo()));body.append(c);
+  head("復習と調べもの");let cd=0;try{cd=cdDue().length}catch(e){}
+  list([["🃏","暗記カード",cd?`今日の復習 ${cd}枚`:"今日の復習はないよ",()=>stGo(()=>stView(viewCards,"🃏 暗記カード"))],["🔁","苦手を復習","まちがえた問題をもう一度",()=>stGo(()=>startReview())],["📝","模擬試験","60問で力だめし",()=>stGo(()=>stView(viewExamPrep,"📝 模擬試験"))],["📒","用語集",`${GLOSS.length}語`,()=>stGo(()=>stView(viewGlossary,"📒 用語集"))]]);
+  head("開発");list([["🗂","プロジェクト","開発の進み具合",()=>$("boardBtn").click()],["🤝","AIチーム会議","みんなで相談",()=>$("meetBtn").click()]])},
+play(){const n=walkN();hero("walk_"+season(),"お散歩・森の川辺",n?`${n}種類見つけたよ`:"歩いて、魚や苔、落としものを探そう","出発",()=>walkOpen());
+  const vis=$("roomBtn").classList.contains("vis");
+  grid([["cafe","Café Shiyo","コーヒーを淹れる",()=>openCafe()],["room","お部屋",vis?"だれか遊びに来てるよ":"模様替えと家具",()=>openRoom()],["garden","わたしの庭","花を育てる",()=>mg3D()],["house","わが家の3D模型","家と庭をながめる",()=>gd3D()]]);
+  head("町へ");hero("town","町のマップ","お店をめぐる","開く",()=>openTown())},
+book(){hero("shelf","本棚",`${SHELF.length}冊・並べ替えもできるよ`,"開く",()=>shOpen());head("すぐに開く");
+  const g=el("div","tbbk");SHELF.forEach(b=>{const k=tap(el("button","tbk"),()=>{if(b.id==="plant"){lfOpen("zukan");return}b.open();const c=$("dzbClose");if(c)c.onclick=()=>$("dzP").classList.remove("open")});k.style.cssText=`--c:${b.col};--g:${b.band};--k:${b.ink}`;k.append(el("b",null,b.title));g.append(k)});body.append(g)}};
+const TT={study:["勉強","今日もひとつずつ"],play:["あそぶ","どこへ行く？"],book:["図鑑","気になる本をどうぞ"]};
+const life=()=>$("lifeP").classList.contains("open");
+const mark=()=>TABS.forEach(([k])=>{B[k].classList.toggle("on",k===cur);if(k===cur)B[k].setAttribute("aria-current","page");else B[k].removeAttribute("aria-current")});
+const draw=()=>{if(!PAGE[cur])return;const y=body.scrollTop;P.querySelector("header b").textContent=TT[cur][0];P.querySelector("header small").textContent=TT[cur][1];body.textContent="";try{PAGE[cur]()}catch(e){console.warn(e);body.append(el("p","tbh","準備中だよ。少し待ってから開いてね"))}body.scrollTop=y};
+let prev="home";
+window.tabGo=k=>{const same=k===cur;cur=k;document.querySelectorAll(".grpmenu").forEach(m=>m.remove());document.querySelectorAll(".grp.on").forEach(b=>b.classList.remove("on"));
+  if(k==="life"){P.classList.remove("open");if(same||!life())lfOpen("home")}else{$("lifeP").classList.remove("open");P.classList.toggle("open",!!PAGE[k]);if(!same)body.scrollTop=0;draw();if(same)body.scrollTop=0}prev=k==="life"?"home":k;mark()};
+/* くらしが別の場所から開いた・閉じたとき、タブの色も合わせる */
+new MutationObserver(()=>{if(life()&&cur!=="life"){prev=cur;cur="life";mark()}else if(!life()&&cur==="life"){cur=prev;P.classList.toggle("open",!!PAGE[cur]);draw();mark()}}).observe($("lifeP"),{attributes:true,attributeFilter:["class"]});
+/* 上に開いた画面を閉じて戻ってきたら、数字を新しくする */
+let cover=false;const badge=(b,n)=>{let i=b.querySelector("i");if(!n){if(i)i.remove();return}if(!i){i=el("i");b.append(i)}i.className=n===true?"dot":"";i.textContent=n===true?"":n>99?"99+":n};
+const tick=()=>{let n=0;try{["shop","stock","todo","fixed","garden","mygarden"].forEach(k=>n+=lfCount(k)||0)}catch(e){}badge(B.life,n);badge(B.play,$("roomBtn").classList.contains("vis")||0);
+  G.classList.toggle("ch-akari",typeof CHID!=="undefined"?CHID==="akari":(()=>{try{return localStorage.getItem("adh_char")==="akari"}catch(e){return false}})());
+  const nt=$("note");nt.classList.toggle("qt",/^Enterで/.test(nt.textContent)&&matchMedia("(pointer:coarse)").matches);
+  const c=!!document.querySelector("#game .log.open,#game .gd3d.open");if(cover&&!c)draw();cover=c};
+setInterval(tick,1000);tick();mark();
+/* 端末の「戻る」：まとめページ → ホーム */
+window.tabBack=()=>{if(cur==="home")return false;if(cur==="life"){$("lifeP").classList.remove("open");return true}tabGo("home");return true}})();
 </script>
 <script id="goJs">
 /* ウィジェットから、開きたい画面へ直接入る（?go=walk など） */
