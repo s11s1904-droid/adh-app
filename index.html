@@ -2333,10 +2333,10 @@ const MDATA=[
  ["liver","銭苔","ゼニゴケ",{t:"thallus",c:"#4a7a3a",c2:"#2a5a2a",base:"soil",seed:31,cup:1},"葉のような平たい体（葉状体）。小さなお椀（無性芽器）をつける。","湿った庭の地面、植木鉢。","「苔類（たいるい）」のなかま。傘のような形のものも出る。"],
  ["liver","蛇苔","ジャゴケ",{t:"thallus",c:"#3a6a3a",c2:"#1a4a2a",base:"rock",seed:33},"ヘビのうろこのような模様の、大きな平たい苔。","湿った石垣や沢沿い。","こすると独特のいい香りがする。苔類のなかま。"],
  ["liver","光苔","ヒカリゴケ",{t:"cushion",c:"#2a4a2a",c2:"#4a7a3a",base:"rock",seed:35,glow:1,dark:1},"暗い洞窟の中で、エメラルド色に光って見える。","岩の割れ目、洞窟の入口の暗い所。","自分で光るのではなく、レンズのような細胞が光を反射している。"],
- ["word","kiri","霧吹き","きりふき",{t:"cushion",c:"#8ab07a",c2:"#c8e0b8",base:"rock",seed:37},"苔に水をあげるときは、じょうろより霧吹きが基本。","テラリウム、苔玉、盆栽。","苔は根ではなく体全体で水を吸う。葉に直接、細かい霧をかける。"],
- ["word","mure","蒸れ","むれ",{t:"carpet",c:"#8a9a4a",c2:"#a8a060",base:"soil",seed:39},"ふたをした容器で、温度が上がって苔が傷むこと。","夏のテラリウム、窓辺。","ふたを少し開けて風を通す。直射日光の当たる窓辺は避ける。"],
- ["word","hoshitai","胞子体","ほうしたい",{t:"star",c:"#6a9a3a",c2:"#4a7a2a",base:"soil",tall:6,seed:41,cap:9},"苔から細い柄がのび、先に胞子の入った袋（さく）がつく。","春〜初夏によく見られる。","苔は花も種も作らず、胞子で増える。"],
- ["word","karine","仮根","かりね",{t:"cushion",c:"#7aa05a",c2:"#a8c88a",base:"soil",seed:43},"苔の根のように見える部分。水や栄養はほとんど吸わない。","苔を石や木に貼りつかせるときに働く。","体を固定するのが主な役目。だから石の上でも育てられる。"]
+ ["word","霧吹き","きりふき",{t:"cushion",c:"#8ab07a",c2:"#c8e0b8",base:"rock",seed:37},"苔に水をあげるときは、じょうろより霧吹きが基本。","テラリウム、苔玉、盆栽。","苔は根ではなく体全体で水を吸う。葉に直接、細かい霧をかける。"],
+ ["word","蒸れ","むれ",{t:"carpet",c:"#8a9a4a",c2:"#a8a060",base:"soil",seed:39},"ふたをした容器で、温度が上がって苔が傷むこと。","夏のテラリウム、窓辺。","ふたを少し開けて風を通す。直射日光の当たる窓辺は避ける。"],
+ ["word","胞子体","ほうしたい",{t:"star",c:"#6a9a3a",c2:"#4a7a2a",base:"soil",tall:6,seed:41,cap:9},"苔から細い柄がのび、先に胞子の入った袋（さく）がつく。","春〜初夏によく見られる。","苔は花も種も作らず、胞子で増える。"],
+ ["word","仮根","かりね",{t:"cushion",c:"#7aa05a",c2:"#a8c88a",base:"soil",seed:43},"苔の根のように見える部分。水や栄養はほとんど吸わない。","苔を石や木に貼りつかせるときに働く。","体を固定するのが主な役目。だから石の上でも育てられる。"]
 ];
 const MOSS_DZ=MDATA.map(([k,kj,kana,o,a,b,d],i)=>[k,"m"+i,k==="word"?kj:kj+"（"+kana+"）",k==="word"?kana:kana,`<div class="msz">${mossSVG(o,"mg"+i)}<b>${kj}</b></div>`,a,b,d]);
 const MOSSIMG=["sunagoke", "gingoke", "sugigoke", "haigoke", "hosobaokinagoke", "hinokigoke", "tamagoke", "kotsubogoke", "shippogoke", "kujakugoke", "kouyanomannengusa", "houougoke", "willowmoss", "nanbeiwillowmoss", "zenigoke", "jagoke", "hikarigoke", "kirifuki", "mure", "houshitai", "karine"];MOSS_DZ.forEach((x,i)=>{x[4]=`<div class="msz mimg" style="background-image:url(dz/moss/${MOSSIMG[i]}.webp)"><b>${x[2].replace(/（.*$/,"")}</b></div>`});
@@ -4269,6 +4269,9 @@ $("lifeBtn").onclick=()=>lfOpen("home");$("gardenBtn").onclick=()=>lfOpen("garde
     if(!opens.length)return false;opens.sort((a,b)=>(+getComputedStyle(b).zIndex||0)-(+getComputedStyle(a).zIndex||0));const o=opens[0];
     if(o.id==="walkP"&&window.walkBack){walkBack();return true}
     if(o.id==="lifeP"&&lfTab!=="home"){lfTab="home";lfDraw();return true}
+    if(window.tabBack&&(o.id==="lifeP"||o.id==="tabP"))return tabBack();
+    if(o.id==="cafeP"){const cc=$("cfCfg");if(cc&&!cc.hidden&&cc.offsetParent!==null){cc.hidden=true;return true}}
+    if(o.id==="zqP"){$("zqClose").click();return true}
     if(window.tabBack&&(o.id==="lifeP"||o.id==="tabP"))return tabBack();
     if(o.id==="cafeP"){const cc=$("cfCfg");if(cc&&!cc.hidden&&cc.offsetParent!==null){cc.hidden=true;return true}}
     if(o.id==="studyP"&&$("stBack").style.display!=="none"){$("stBack").click();return true}
@@ -6296,6 +6299,70 @@ window.voiceOpen=()=>{$("studyBtn").click();stView(home,"🎙 声で勉強")};
 /* 勉強ノートの中にも入口 */
 const old=viewStudyHome;viewStudyHome=function(B){old(B);const b=el("button","glopen");b.type="button";b.innerHTML='<span>🎙</span><div><b>声で勉強</b><small>問題を聞いて、声で答えるよ</small></div><em>›</em>';b.onclick=()=>stView(home,"🎙 声で勉強");const g=B.querySelector(".glopen");g?g.before(b):B.append(b)}})();
 </script>
+<style id="zqCss">
+/* ==== 図鑑クイズ ==== */
+#zqP{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;background:#FBF5EC;color:#3A2A22;padding:0}
+#zqP.open{display:flex}#zqP>header{flex:none;display:flex;align-items:center;gap:10px;padding:13px 14px 9px}#zqP>header b{flex:1;font-size:19px;color:#3A2A22}
+#zqP button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}#zqP button:focus-visible{outline:2px solid #B0653E;outline-offset:2px}
+#zqP #zqClose{color:#3A2A22;border:1.5px solid #CDB59C;background:#fff;border-radius:99px;padding:8px 15px;font-size:13.5px;font-weight:700}
+#zqB{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:2px 14px 26px}
+.zqgo{display:block;width:100%;border:0;border-radius:15px;background:#B0653E;color:#fff!important;font-weight:700;font-size:16px;padding:14px;margin-top:10px}.zqgo.sub{background:#fff;color:#3A2A22!important;border:1.5px solid #D9C3AD}.zqgo:disabled{opacity:.45}
+.zqtop{background:#fff;border-radius:20px;padding:15px;box-shadow:0 2px 8px rgba(90,58,44,.14)}.zqtop .a{display:flex;gap:12px;align-items:center}.zqtop img{width:66px;height:66px;border-radius:17px;object-fit:cover;flex:none}.zqtop .a b{display:block;font-size:16px;line-height:1.45}.zqtop small{font-size:12.5px;color:#7a6252;line-height:1.5;display:block}
+.zqh{font-size:13px;font-weight:700;color:#7a6252;margin:20px 4px 8px}
+.zqbk{display:flex;align-items:center;gap:13px;width:100%;border:0;background:#fff;padding:10px 13px;text-align:left}.zqbk+.zqbk{border-top:1px solid #F1E5D6}.zqbk:first-child{border-radius:18px 18px 0 0}.zqbk:last-child{border-radius:0 0 18px 18px}
+.zqbk .cv{flex:none;width:40px}.zqbk .cv>*{width:40px}.zqbk .cv .open{display:none}.zqbk .nm{flex:1;min-width:0}.zqbk b{display:block;font-size:14.5px}.zqbk .br{display:block;height:6px;border-radius:9px;background:#EFE3D5;margin-top:6px;overflow:hidden}.zqbk .br i{display:block;height:100%;border-radius:9px;background:#5E9070}.zqbk em{flex:none;font-style:normal;font-size:12.5px;color:#7a6252;font-variant-numeric:tabular-nums}
+.zqbar{display:flex;gap:4px;margin:2px 0 12px}.zqbar i{flex:1;height:7px;border-radius:9px;background:#E6D8C6}.zqbar i.o{background:#5E9070}.zqbar i.x{background:#C4574A}.zqbar i.n{background:#B0653E}
+.zqq{font-size:16.5px;font-weight:700;line-height:1.55;margin:0 2px 10px}.zqs{font-size:12.5px;color:#7a6252;margin:0 2px 2px}
+.zqv{position:relative;background:#fff;border-radius:18px;padding:10px;min-height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 5px rgba(90,58,44,.14)}.zqv>.dzdemo{width:150px;height:100px;zoom:2.05;margin:0 auto;pointer-events:none}.zqv .azt{display:none}.zqa .zqv{padding:0}
+.zqt{background:#fff;border-radius:18px;padding:16px;font-size:15.5px;line-height:1.8;box-shadow:0 1px 5px rgba(90,58,44,.14)}
+#zqP .zqo{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;text-align:left;border:2px solid #E6D8CA;background:#fff;border-radius:14px;padding:9px 13px;margin-top:9px;font-size:15px;line-height:1.4;font-weight:700}
+.zqo i{flex:none;width:26px;height:26px;border-radius:50%;background:#EFE3D6;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13px}.zqo small{display:block;font-weight:500;font-size:12px;color:#7a6252}
+#zqP .zqo.ok{border-color:#4C9A3A;background:#EFFBE9}#zqP .zqo.ok i{background:#4C9A3A;color:#fff}#zqP .zqo.ng{border-color:#B3243A;background:#FDEEF0}#zqP .zqo.ng i{background:#B3243A;color:#fff}
+.zqa{margin-top:13px;background:#fff;border-radius:18px;padding:14px;font-size:14px;line-height:1.75}.zqa b.r{display:block;font-size:16px}.zqa b.g{color:#2F7D1F}.zqa b.n{color:#B3243A}.zqa p{margin:5px 0 0}.zqa .k{color:#7a6252;font-size:13px}
+.zqr{font-size:46px;font-weight:700;color:#B0653E;line-height:1.1;font-variant-numeric:tabular-nums}.zqr small{font-size:18px;display:inline;color:#7a6252}
+.zqcard{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 2px;border:0;border-radius:20px;background:#fff;box-shadow:0 2px 8px rgba(90,58,44,.14);padding:13px 15px;text-align:left}.zqcard svg{width:42px;height:42px;flex:none}.zqcard span{flex:1}.zqcard b{display:block;font-size:15px}.zqcard small{font-size:12px;color:#7a6252}
+</style>
+<script id="zqJs">
+/* 図鑑クイズ：図鑑の中身をそのまま問題にする。AIなし */
+(()=>{const SV=Object.assign({ok:{},bad:{},day:"",best:0},dzLS("adh_zq",null)||{}),keep=()=>dzSS("adh_zq",SV);
+const AK=()=>{try{return localStorage.getItem("adh_char")==="akari"}catch(e){return false}},L=(a,b)=>AK()?b:a,mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),one=a=>a[Math.floor(Math.random()*a.length)];
+const books=()=>SHELF.filter(b=>b.id==="design"||BOOKS[b.id]),data=id=>id==="design"?(BK.id==="design"?DZ:BKSAVE.design.data.DZ):BOOKS[id].data.DZ,title=id=>(SHELF.find(b=>b.id===id)||{}).title||"";
+const names=x=>{const n=x[2],o=[n,n.replace(/[（(].*/,"")],m=n.match(/[（(](.+?)[）)]/);if(m)o.push(m[1]);const s=String(x[3]||"").split(/[　\s#]/)[0];if(s.length>2)o.push(s);return [...new Set(o.map(s=>s.trim()).filter(Boolean))].sort((a,b)=>b.length-a.length)};
+const hide=(t,x)=>{names(x).forEach(n=>{t=t.split(n).join("◯◯")});return t};
+const plain=s=>String(s||"").replace(/<[^>]+>/g,"").replace(/　?色コード：.*/,"");
+/* 図から名前の文字を消す */
+const visual=x=>{const d=el("div","dzdemo");d.innerHTML=x[4];const ns=names(x),w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT),T=[];while(w.nextNode())T.push(w.currentNode);T.forEach(t=>{if(ns.some(n=>t.data.trim()===n||t.data.includes(n)))t.data=t.data.trim().length<=ns[0].length+2?"":hide(t.data,x)});return d};
+const bare=x=>{const d=el("div");d.innerHTML=x[4];return !d.querySelector("svg,.ph,[style*=background]")&&d.textContent.trim().length<2};
+const LOOK=new Set(["arch","fish","moss","jpcolor","palette","font"]);/* 見た目で当てるのが楽しい本 */
+const ASK={arch:"これは何？",fish:"この魚はどれ？",moss:"この苔はどれ？",jpcolor:"この色の名前は？",palette:"この配色の名前は？",font:"この書体はどれ？"};
+const make=(id,x)=>{const A=data(id),t=plain(typeof x[5]==="string"?x[5]:""),t2=plain(typeof x[6]==="string"?x[6]:"");let kind="text";if((LOOK.has(id)?Math.random()<.72:Math.random()<.3)&&!bare(x))kind="look";if(kind==="text"&&t.length<8)kind="look";if(id==="palette"&&kind==="text"&&t.length<14)kind="look";
+  const same=mix(A.filter(y=>y!==x&&y[0]===x[0]&&y[2]!==x[2])),oth=mix(A.filter(y=>y[0]!==x[0]&&y[2]!==x[2]));const ds=[...same,...oth].slice(0,3);return{id,x,kind,t:hide(t,x),t2:hide(t2,x),opts:mix([x,...ds])}};
+const key=(id,x)=>id+"/"+x[1],got=id=>data(id).filter(x=>SV.ok[key(id,x)]).length;
+const pick=(ids,n)=>{let P=[];if(ids==="bad")books().forEach(b=>data(b.id).forEach(x=>{if(SV.bad[key(b.id,x)])P.push([b.id,x])}));else if(ids.length>1){const per=ids.map(id=>mix(data(id)).sort((a,b)=>(SV.ok[key(id,a)]||0)-(SV.ok[key(id,b)]||0)).slice(0,3).map(x=>[id,x]));const order=mix(per);for(let k=0;k<3&&P.length<n;k++)order.forEach(a=>{if(a[k]&&P.length<n)P.push(a[k])});return mix(P).map(([i,x])=>make(i,x))}else P=mix(data(ids[0])).sort((a,b)=>(SV.ok[key(ids[0],a)]||0)-(SV.ok[key(ids[0],b)]||0)).map(x=>[ids[0],x]);return mix(P.slice(0,n)).map(([i,x])=>make(i,x))};
+const face=k=>{try{return faceSrc(k)}catch(e){return $("face").src}};
+let P,B;const open=()=>{if(!P){P=el("div","log");P.id="zqP";P.innerHTML='<header><b>図鑑クイズ</b><button type="button" id="zqClose">閉じる</button></header><div id="zqB"></div>';$("game").append(P);B=$("zqB");$("zqClose").onclick=()=>{if(P.dataset.v==="q"||P.dataset.v==="r"){home();return}P.classList.remove("open")}}P.classList.add("open");home()};
+const btn=(t,fn,c="")=>{const b=el("button","zqgo "+c,t);b.type="button";b.onclick=fn;return b};
+function home(){P.dataset.v="h";$("zqClose").textContent="閉じる";B.innerHTML="";B.scrollTop=0;const all=books().reduce((s,b)=>s+data(b.id).length,0),g=books().reduce((s,b)=>s+got(b.id),0),bad=books().reduce((s,b)=>s+data(b.id).filter(x=>SV.bad[key(b.id,x)]).length,0);
+  const c=el("div","zqtop"),a=el("div","a"),im=document.createElement("img");im.alt="";im.src=face("normal");const d=el("div");d.append(el("b",null,L("どの図鑑から出そうか？","どの図鑑からにしましょうか？")),el("small",null,`${all}項目のうち ${g}項目に正解したよ`));if(AK())d.lastChild.textContent=`${all}項目のうち、${g}項目に正解しています`;a.append(im,d);c.append(a,btn("今日の10問（ぜんぶの図鑑から）",()=>run(pick(books().map(b=>b.id),10),{day:1})));const w=btn(bad?`まちがえたものだけ（${bad}）`:"まちがえたものは、いまはないよ",()=>run(pick("bad",10),{}),"sub");w.disabled=!bad;c.append(w);B.append(c);
+  B.append(el("div","zqh","図鑑をえらぶ（10問）"));const l=el("div");books().forEach(b=>{const n=data(b.id).length,k=got(b.id),r=el("button","zqbk");r.type="button";const cv=el("span","cv");cv.append(shFace(b));const nm=el("span","nm");nm.append(el("b",null,b.title));const br=el("span","br"),i=el("i");i.style.width=Math.round(k/n*100)+"%";br.append(i);nm.append(br);r.append(cv,nm,el("em",null,`${k}/${n}`));r.onclick=()=>run(pick([b.id],10),{book:b.id});l.append(r)});B.append(l)}
+function run(qs,o){if(!qs.length)return;let i=0;const res=[];P.dataset.v="q";$("zqClose").textContent="やめる";
+  const show=()=>{const q=qs[i];B.innerHTML="";B.scrollTop=0;const bar=el("div","zqbar");qs.forEach((_,k)=>bar.append(el("i",k<i?(res[k]?"o":"x"):k===i?"n":"")));B.append(bar,el("p","zqs",title(q.id)+"　"+(i+1)+" / "+qs.length),el("p","zqq",q.kind==="look"?(ASK[q.id]||"これは何？"):"この説明は、どれのこと？"));
+    if(q.kind==="look"){const v=el("div","zqv");v.append(visual(q.x));B.append(v)}else{const t=el("div","zqt");t.append(el("div",null,q.t));B.append(t)}
+    const os=q.opts.map((x,k)=>{const b=el("button","zqo");b.type="button";const s=el("span",null,x[2]);b.append(el("i",null,"ABCD"[k]),s);b.onclick=()=>ans(k);B.append(b);return b});
+    const ans=k=>{const r=q.opts.indexOf(q.x),ok=k===r,ky=key(q.id,q.x);res[i]=ok;os.forEach((b,j)=>{b.disabled=true;b.classList.toggle("ok",j===r);b.classList.toggle("ng",j===k&&!ok)});bar.children[i].className=ok?"o":"x";if(ok){SV.ok[ky]=(SV.ok[ky]||0)+1;delete SV.bad[ky]}else SV.bad[ky]=1;keep();
+      const a=el("div","zqa"),h=el("b","r "+(ok?"g":"n"),ok?L(one(["正解！よく知ってるね","正解だよ！","ばっちり！"]),one(["正解です。お見事です","その通りです"])):L("おしい！ "+q.x[2]+" だよ","惜しいです。"+q.x[2]+" でした"));a.append(h);if(q.kind==="look"&&q.x[3]&&!String(q.x[3]).startsWith("#"))a.append(el("div","k",String(q.x[3])));const t=q.kind==="look"?plain(typeof q.x[5]==="string"?q.x[5]:q.x[6]):plain(q.x[6]);if(t)a.append(el("p",null,t));const u=plain(q.x[7]);if(u)a.append(el("p","k",u));
+      if(q.kind==="text"&&!bare(q.x)){const v=el("div","zqv");v.style.marginTop="10px";v.style.boxShadow="none";v.append(visual(q.x));a.append(v)}
+      B.append(a,btn(i<qs.length-1?"つぎへ":"結果を見る",()=>{i++;i<qs.length?show():fin()}),btn("図鑑でくわしく見る",()=>read(q),"sub"));a.scrollIntoView({block:"nearest",behavior:"smooth"})}};
+  const fin=()=>{P.dataset.v="r";$("zqClose").textContent="もどる";const n=res.filter(Boolean).length,pc=n/qs.length;B.innerHTML="";B.scrollTop=0;const c=el("div","zqtop"),a=el("div","a"),im=document.createElement("img");im.alt="";im.src=face(pc>=.6?"smile":"think");const d=el("div"),z=el("div","zqr",String(n));z.append(el("small",null," / "+qs.length+" 問正解"));d.append(z,el("small",null,pc===1?L("全問正解！図鑑博士だね！","全問正解です。もう図鑑博士ですね"):pc>=.6?L("いい調子！まちがえたところは、あとで図鑑を見てみてね","いい調子です。まちがえたところは、図鑑で確かめてみましょう"):L("むずかしかったね。図鑑をながめてから、もう一回やってみよう！","難しかったですね。図鑑を見てから、もう一度挑戦しましょう")));a.append(im,d);c.append(a);
+    if(o.day&&SV.day!==today()){SV.day=today();keep();const k=3+(pc===1?2:0);try{econ.beans+=k;saveEcon();drawBeans(1);c.append(el("p","zqs","☕ 今日の10問のごほうびに、コーヒー豆を"+k+"つぶもらったよ"))}catch(e){}}
+    c.append(btn("もう10問",()=>run(o.book?pick([o.book],10):o.day?pick(books().map(b=>b.id),10):pick("bad",10),o)),btn("図鑑クイズのはじめへ",home,"sub"));if(!o.day&&!o.book&&!pick("bad",1).length)c.querySelector(".zqgo").remove();B.append(c);
+    const w=qs.filter((_,k)=>!res[k]);if(w.length){B.append(el("div","zqh","まちがえたもの"));const l=el("div");w.forEach(q=>{const r=el("button","zqbk");r.type="button";const nm=el("span","nm");nm.append(el("b",null,q.x[2]),el("small",null,title(q.id)));r.append(nm,el("em",null,"図鑑で見る ›"));r.onclick=()=>read(q);l.append(r)});B.append(l)}};
+  show()}
+/* 図鑑の、その項目のページを開く */
+const read=q=>{dzbOpen(q.id);const x=DZ.find(y=>y[0]===q.x[0]&&y[1]===q.x[1]);if(x){DZB.pg={t:"item",x};dzbRender()}$("dzbClose").onclick=()=>$("dzP").classList.remove("open")};
+window.zqOpen=open;window.__zq={make,pick,books,data,visual,names};
+window.zqCard=()=>{const n=books().reduce((s,b)=>s+data(b.id).length,0),g=books().reduce((s,b)=>s+got(b.id),0),b=el("button","zqcard");b.type="button";b.innerHTML='<svg viewBox="0 0 42 42" fill="none" stroke="#B0653E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12C17 9 11 8.5 5 9v23c6-.5 12 0 16 3 4-3 10-3.5 16-3V9c-6-.5-12 0-16 3Z" fill="#F6E2CF"/><path d="M17 18.5a4 4 0 1 1 5.5 3.7c-1 .5-1.5 1.1-1.5 2.3M21 28.3v.1" stroke-width="2.6"/></svg>';const s=el("span");s.append(el("b",null,"図鑑クイズ"),el("small",null,g?`${n}項目のうち ${g}項目に正解`:"図鑑の中身から、10問ずつ出るよ"));b.append(s,el("em","tbgo","あそぶ"));b.onclick=open;return b}})();
+</script>
 <style id="tabCss">
 /* ==== 下のタブ（ホーム／勉強／あそぶ／くらし／図鑑） ==== */
 #studyP,#boardP,#meetP,#roomP{background:#35261F}
@@ -6379,7 +6446,7 @@ play(){const n=walkN();hero("walk_"+season(),"お散歩・森の川辺",n?`${n}�
   const has=!!(RSKIN.cafe&&RSKIN.cafe.ui);
   if(window.ADH_STANDALONE&&!has){const c=el("div","tbex tbmv");c.append(el("b",null,"お店とお部屋の絵を取り込む"),el("p",null,"絵はclaude.ai版のADHに残っているよ。あちらの「あそぶ」から書き出したファイルを、ここで選んでね。"),tap(el("button","tbbtn","ファイルを選ぶ"),()=>movePick()));body.insertBefore(c,body.firstChild)}
   else{head("引っ越し");list([window.ADH_STANDALONE?["📥","絵とお店のデータを取り込む","claude.ai版で書き出したファイルから",()=>movePick()]:["📤","アプリ版へ絵とお店を送る","ファイルに書き出して、アプリ版で取り込むよ",()=>moveOut()]])}},
-book(){hero("shelf","本棚",`${SHELF.length}冊・並べ替えもできるよ`,"開く",()=>shOpen());head("すぐに開く");
+book(){hero("shelf","本棚",`${SHELF.length}冊・並べ替えもできるよ`,"開く",()=>shOpen());if(window.zqCard)body.append(zqCard());head("すぐに開く");
   const g=el("div","tbbk");SHELF.forEach(b=>{const k=tap(el("button","tbk"),()=>{if(b.id==="plant"){lfOpen("zukan");return}b.open();const c=$("dzbClose");if(c)c.onclick=()=>$("dzP").classList.remove("open")});const f=shFace(b);f.classList.add("tbcv");k.append(f,el("span","ttl",b.title));g.append(k)});body.append(g)}};
 /* 引っ越し：絵とお店だけを軽く書き出す・取り込む範囲を選ぶ */
 let mvBusy=false;const moveOut=async()=>{if(mvBusy)return;mvBusy=true;toast("絵をまとめているよ。1分ほど待ってね");try{await exportAll(document.createElement("button"),"look")}finally{mvBusy=false}};
